@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tanishq Sardar · AI Product Designer</title>
+<meta name="description" content="Tanishq Sardar is an AI product designer who works close to the people using the product. Case studies: Volo, Rec, StylePilot and Your OS.">
+<meta property="og:title" content="Tanishq Sardar · AI Product Designer">
+<meta property="og:description" content="Design isn't only how something looks, it's how it works. Case studies: Volo, Rec, StylePilot and Your OS.">
+<meta property="og:image" content="https://tanishqsardar.com/og.jpg">
+<meta property="og:url" content="https://tanishqsardar.com/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="is-loading">
+<!-- LOADER: project images pop open one inside the other, ending on the portrait,
+     while the counter rolls to 100. Then the portrait drops into its place in the hero. -->
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="ld-box" id="ldBox"></div>
+  <div class="ld-count" id="ldCount"></div>
+</div>
+
+<header class="nav">
+  <a href="#" class="logo" aria-label="Tanishq Sardar, home"></a>
+  <nav>
+    <a href="#work">Work</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+    <!-- "Around" theme toggle, adapted from toggles.dev by Alfie Jones (MIT licence) -->
+    <button class="theme" id="theme" type="button" aria-label="Switch to dark theme" title="Switch theme">
+      <svg viewBox="0 0 32 32" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+        <clipPath id="tt-around-cut" class="tt-clip"><path class="tt-cut" d="M0 0h42v30a1 1 0 00-16 13H0Z"/></clipPath>
+        <g clip-path="url(#tt-around-cut)">
+          <circle class="tt-sun" cx="16" cy="16" r="8.4"/>
+          <g class="tt-dots">
+            <circle cx="16" cy="3.3" r="2.3"/><circle cx="27" cy="9.7" r="2.3"/><circle cx="27" cy="22.3" r="2.3"/>
+            <circle cx="16" cy="28.7" r="2.3"/><circle cx="5" cy="22.3" r="2.3"/><circle cx="5" cy="9.7" r="2.3"/>
+          </g>
+        </g>
+      </svg>
+    </button>
+  </nav>
+</header>
+
+<!-- HOME VIEW -->
+<main id="home" class="view">
+  <section class="stage is-hero" id="stage">
+    <div class="pin">
+      <!-- Cards screen: shown after the one-scroll switch -->
+      <ul class="cards" id="cards"></ul>
+
+      <!-- Hero screen: one scroll (wheel, swipe or arrow key) switches to the cards -->
+      <div class="hero" id="hero">
+        <!-- Marquee headline: loops sideways and passes behind the portrait -->
+        <h1 class="marquee" aria-label="Tanishq Sardar, AI product designer">
+          <span class="track" aria-hidden="true"></span>
+        </h1>
+        <!-- Portrait: click it to expand into the About page -->
+        <a class="portrait" href="#about" aria-label="About me">
+          <span class="ph">Your photo</span>
+        </a>
+        <p class="proof reveal"><span>I design the whole system, not just the screens. If it works the way it should, the design is done.</span></p>
+        <small class="corner">© Tanishq Sardar 2026</small>
+        <button class="hint" id="toWork" type="button">See the work <span aria-hidden="true">↓</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- WRITING: 3 pinned posts from projects.js (SITE.writing), the rest live on Medium -->
+  <section class="sect writing" id="writing">
+    <div class="sect-head">
+      <h2>Writing</h2>
+      <a class="cta" id="writingAll" href="#" target="_blank" rel="noopener">All writing on Medium →</a>
+    </div>
+    <ul class="posts" id="posts"></ul>
+  </section>
+
+  <footer class="foot" id="contact">
+    <p>Let's talk</p>
+    <a href="mailto:tanishqpsardar@gmail.com" class="big">tanishqpsardar@gmail.com</a>
+    <nav class="foot-links">
+      <a href="https://www.linkedin.com/in/tanishqsardar/" id="footLinkedIn" target="_blank" rel="noopener">LinkedIn ↗</a>
+      <a href="https://medium.com/@tanishqpsardar" target="_blank" rel="noopener">Medium ↗</a>
+      <a href="https://tpspics.framer.website" target="_blank" rel="noopener">Photography ↗</a>
+    </nav>
+  </footer>
+</main>
+
+<!-- ABOUT VIEW: the portrait grows into this page's full-bleed background -->
+<main id="aboutv" class="view" hidden>
+  <section class="a-hero">
+    <span class="portrait big"><span class="ph">Your photo</span></span>
+    <h1 class="a-title"><span>About me</span></h1>
+  </section>
+  <section class="a-body">
+    <div class="bio" id="aBio"></div>
+    <div id="aRows"></div>
+  </section>
+  <!-- PHOTOGRAPHY: a small taste, then out to the photography site (SITE.photography) -->
+  <section class="sect photos">
+    <div class="sect-head">
+      <h2>Off-screen</h2>
+      <a class="cta" id="photosAll" href="#" target="_blank" rel="noopener">See more photography →</a>
+    </div>
+    <p class="sect-line" id="photosLine"></p>
+    <ul class="shots" id="shots"></ul>
+    <a class="back" href="#">← Back home</a>
+  </section>
+</main>
+
+<!-- CASE STUDY VIEW (one template, filled from data) -->
+<main id="case" class="view" hidden></main>
+
+<!-- Panel used for the diagonal wipe in browsers without View Transitions -->
+<div class="veil" id="veil" aria-hidden="true"></div>
+
+<script src="projects.js"></script>
+<script src="motion.js"></script>
+</body>
+</html>

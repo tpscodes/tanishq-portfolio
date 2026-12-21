@@ -1,0 +1,35 @@
+{
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/rec",
+      "destination": "/#rec",
+      "permanent": true
+    },
+    {
+      "source": "/impact-center",
+      "destination": "/#volo",
+      "permanent": true
+    },
+    {
+      "source": "/stylepilot",
+      "destination": "/#stylepilot",
+      "permanent": true
+    },
+    {
+      "source": "/windows-shell",
+      "destination": "/#shell",
+      "permanent": true
+    },
+    {
+      "source": "/work",
+      "destination": "/#work",
+      "permanent": true
+    },
+    {
+      "source": "/about",
+      "destination": "/#about",
+      "permanent": true
+    }
+  ]
+}

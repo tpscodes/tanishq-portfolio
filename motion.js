@@ -1,0 +1,739 @@
+{
+  const P = window.PROJECTS;
+  const S = window.SITE || {};
+  const $ = (s) => document.querySelector(s);
+  const home = $("#home"), cas = $("#case"), aboutv = $("#aboutv"), stage = $("#stage"), veil = $("#veil");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // Project colours are off unless SITE.projectColors is true (plain look for now)
+  const tint = (p) => S.projectColors ? `--c-bg:${esc(p.color)};--c-ink:${esc(p.ink)}` : "";
+
+  /* ---------- 1. Render the four cards from data ---------- */
+  $("#cards").innerHTML = P.map((p, i) => `
+    <li style="--i:${i}">
+      <a class="card" href="#${esc(p.id)}" style="${tint(p)}">
+        <span class="top">
+          <span class="mark" aria-hidden="true"></span>
+          <span class="bento" aria-hidden="true">${(p.article ? (p.facts || []).slice(0, 4) : p.facts || []).map((f, j) => `
+            <span class="tile" style="--j:${j}"><b>${esc(f.big)}</b><small>${esc(f.small)}</small></span>`).join("")}${p.article ? `
+            <span class="tile pub" style="--j:4"><small>Published in ${esc(p.article.pub)}</small><b>${esc(p.article.title)}</b></span>` : ""}
+          </span>
+          <p class="desc">${esc(p.line)}</p>
+          <h3>${esc(p.title)}</h3>
+        </span>
+        <span class="pic">${p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" style="object-position:${esc(p.imagePos||"50% 50%")}">` : `<span class="ph">Project image</span>`}</span>
+      </a>
+    </li>`).join("");
+
+  /* ---------- 1a. Writing (home) and photography (About) from data ---------- */
+  const W = S.writing || {}, PH = S.photography || {};
+  $("#writingAll").href = W.all || "#";
+  $("#posts").innerHTML = (W.posts || []).map((x) => `
+    <li><a class="post" href="${esc(x.url || W.all || "#")}" target="_blank" rel="noopener">
+      <h3>${esc(x.title)}</h3><p>${esc(x.line || "")}</p><small>${esc(x.pub ? x.pub + " · " : "")}${esc(x.read || "")} ↗</small>
+    </a></li>`).join("");
+  $("#photosAll").href = PH.all || "#";
+  $("#photosLine").textContent = PH.line || "";
+  // Scattered gallery (Exoape-style). Items fill a repeating pattern of rows;
+  // each row has cells at set columns and heights, and a cell can stack two items.
+  const shotHTML = (x, i) => x.note
+    ? `<div class="shot note" data-speed="-0.05"><p>${esc(x.note)}</p></div>`
+    : `<div class="shot" data-speed="${[0.12, -0.06, 0.18, -0.1, 0.08, 0.16, -0.08, 0.1][i % 8]}">
+      <figure><span class="shot-f">${x.src ? `<img src="${esc(x.src)}" alt="${esc(x.alt || "")}" loading="lazy">` : `<span class="ph">${esc(x.kind || "Photo")}</span>`}</span>
+      <figcaption><b>${esc(x.kind || "")}</b>${x.cap ? ` · ${esc(x.cap)}` : ""}</figcaption></figure></div>`;
+  const ROWS = [
+    [{ c: "1 / span 5", n: 1 }, { c: "8 / span 4", n: 2, t: "6vh" }],
+    [{ c: "4 / span 6", n: 1 }],
+    [{ c: "1 / span 3", n: 1, t: "16vh" }, { c: "5 / span 3", n: 1, t: "34vh" }, { c: "9 / span 4", n: 1 }],
+  ];
+  (() => {
+    const list = PH.photos || []; let k = 0, r = 0, out = "";
+    while (k < list.length) {
+      const row = ROWS[r++ % ROWS.length];
+      out += `<li class="srow">${row.map((cell) => {
+        const part = list.slice(k, k + cell.n).map((x, j) => shotHTML(x, k + j)).join(""); k += cell.n;
+        return part ? `<div class="scell" style="grid-column:${cell.c};margin-top:${cell.t || 0}">${part}</div>` : "";
+      }).join("")}</li>`;
+    }
+    $("#shots").innerHTML = out;
+  })();
+  (() => {
+    const items = [...document.querySelectorAll("#shots .shot")];
+    if (!items.length) return;
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+    items.forEach((el) => io.observe(el));
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const drift = () => { raf = 0; const vh = innerHeight;
+      items.forEach((el) => { const r = el.getBoundingClientRect(); if (r.bottom < -200 || r.top > vh + 200) return;
+        const d = (r.top + r.height / 2 - vh / 2) * parseFloat(el.dataset.speed) * (innerWidth < 720 ? 0.4 : 1);
+        el.style.setProperty("--drift", d.toFixed(1) + "px"); }); };
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(drift); }, { passive: true });
+    addEventListener("resize", drift); drift();
+  })();
+
+  /* ---------- 1a2. About: bio and label/list rows ---------- */
+  const AB = S.about || {};
+  $("#aBio").innerHTML = (AB.bio || []).map((t, i) => `<p class="${i ? "" : "lead"}">${esc(t)}</p>`).join("");
+  // "2025-03" to "2026-05" -> "1 yr 3 mos" (months counted inclusively, like LinkedIn)
+  const span = (from, to) => {
+    if (!from) return "";
+    const [y1, m1] = from.split("-").map(Number), now = new Date();
+    const [y2, m2] = to ? to.split("-").map(Number) : [now.getFullYear(), now.getMonth() + 1];
+    const n = (y2 - y1) * 12 + (m2 - m1) + 1, y = Math.floor(n / 12), m = n % 12;
+    return [y ? `${y} yr${y > 1 ? "s" : ""}` : "", m ? `${m} mo${m > 1 ? "s" : ""}` : ""].filter(Boolean).join(" ") + (to ? "" : " · now");
+  };
+  const row = (label, body, cls = "") => `<div class="a-row ${cls}"><h2>${label}</h2><ul>${body}</ul></div>`;
+  $("#aRows").innerHTML =
+    (AB.services?.length ? row("Services", AB.services.map((x) => `<li>${esc(x)}</li>`).join(""), "two") : "") +
+    (AB.experience?.length ? row("Experience", AB.experience.map((x) => `<li class="xp"><b>${esc(x.org)}</b><span>${esc(x.role)}</span></li>`).join("")) : "") +
+    (AB.certificates?.length ? row("Certificates", AB.certificates.map((x) => `<li><b>${esc(x)}</b></li>`).join("")) : "");
+
+  /* ---------- 1b. Marquee text and portrait ---------- */
+  // Two identical halves so sliding by -50% loops seamlessly
+  $(".track").textContent = (S.marquee || "").repeat(4).repeat(2);
+  document.querySelectorAll(".portrait").forEach((el) => {
+    const src = el.classList.contains("big") ? S.portrait : S.portraitSquare || S.portrait;
+    if (src) el.innerHTML = `<img src="${esc(src)}" alt="">`;
+  });
+
+  /* ---------- 2. Home has two states: "hero" and "cards" ---------- */
+  const root = document.documentElement;
+  let homeState = "hero";
+  const setHome = (state) => {
+    homeState = state;
+    stage.classList.toggle("is-hero", state === "hero");
+    stage.classList.toggle("is-cards", state === "cards");
+    syncChrome();
+  };
+  // Lock page scroll while the hero is up; light nav over the dark hero
+  const syncChrome = () => {
+    const heroUp = !home.hidden && homeState === "hero";
+    root.classList.toggle("locked", heroUp);
+    document.body.classList.toggle("over-hero", heroUp);
+    // Cards view: no nav while the cards are on screen; it slides back once you scroll past them
+    const cardsUp = !home.hidden && homeState === "cards" && $("#cards").getBoundingClientRect().bottom > innerHeight * 0.4;
+    document.body.classList.toggle("on-cards", cardsUp);
+    document.body.classList.toggle("about-top", !aboutv.hidden && scrollY < innerHeight - 80);
+  };
+  addEventListener("scroll", () => syncChrome(), { passive: true });
+
+  /* ---------- 3. Case study template ---------- */
+  // Case-study blocks, in a fixed order: bento summary, How might we,
+  // AI-led process, decisions, outcome + CTA. Each block shows only if it has content.
+  const wwh = (x, extra = "") => `<dl class="wwh">
+      ${x.what && extra !== "noWhat" ? `<div><dt>What</dt><dd>${esc(x.what)}</dd></div>` : ""}
+      ${x.why ? `<div><dt>Why</dt><dd>${esc(x.why)}</dd></div>` : ""}
+      ${x.how ? `<div><dt>How</dt><dd>${esc(x.how)}</dd></div>` : ""}
+      ${x.cost ? `<div class="cost"><dt>What it cost</dt><dd>${esc(x.cost)}</dd></div>` : ""}
+    </dl>`;
+  const artCard = (a) => `<a class="article" href="${esc(a.url)}" target="_blank" rel="noopener"><small>Read the full story · ${esc(a.pub)}</small><span>${esc(a.title)} ↗</span></a>`;
+  const endCta = (a, live) => `<div class="cs-end">${a ? artCard(a) : ""}<div class="cta-row">${live ? `<a class="cta cta-live" href="${esc(live)}" target="_blank" rel="noopener">Try it live ↗</a>` : ""}<a class="cta" href="mailto:tanishqpsardar@gmail.com">Have questions? Let's talk →</a></div></div>`;
+  const renderStudy = (s, a) => `
+    ${s.bento?.length ? `<section class="cs cs-bento">${s.bento.map((t) => `
+      <div class="bt ${t.size ? "bt-" + esc(t.size) : ""}">
+        ${t.big ? `<b>${esc(t.big)}</b>` : ""}${t.label ? `<small class="lbl">${esc(t.label)}</small>` : ""}
+        ${t.small ? `<small>${esc(t.small)}</small>` : ""}${t.text ? `<p>${esc(t.text)}</p>` : ""}
+      </div>`).join("")}</section>` : ""}
+    ${s.hmw ? `<section class="cs cs-hmw"><small class="lbl">How might we</small><p>${esc(s.hmw.replace(/^how might we\s*/i, ""))}</p></section>` : ""}
+    ${s.process?.length ? `<section class="cs cs-process"><h2>${s.process.some((x) => x.ai || /AI/.test(x.by || "")) ? "My AI-led process" : "My process"}</h2>
+      <div class="legend"><span class="who who-me">Me</span><span class="who who-ai">AI</span></div><ol>${s.process.map((x, i) => `
+      <li class="${x.img || x.evidence?.length ? "has-img" : ""}">
+        ${x.evidence?.length ? slides(x) : x.img ? `<img class="ph-img" src="${esc(x.img)}" alt="" loading="lazy">` : ""}
+        <div class="ph-body">
+          <div class="ph-head"><span class="n">${String(i + 1).padStart(2, "0")}</span><h3>${esc(x.step)}</h3></div>
+          ${x.what ? `<p class="ph-what">${esc(x.what)}</p>` : ""}
+          ${x.why ? `<p class="ph-why"><span>Why</span>${esc(x.why)}</p>` : ""}
+          ${x.me || x.ai ? `<div class="split">
+            ${x.me ? `<div class="side side-me"><span class="who who-me">Me</span><p>${esc(x.me)}</p></div>` : ""}
+            ${x.ai ? (x.aiWhy ? `<button type="button" class="side side-ai flip" aria-pressed="false" aria-label="AI's part. Press to see why I used AI here">
+              <span class="face front"><span class="who who-ai">AI</span><span class="txt">${esc(x.ai)}</span><span class="turn" aria-hidden="true">Why AI? ↻</span></span>
+              <span class="face back"><span class="who who-ai">Why AI here</span><span class="txt">${esc(x.aiWhy)}</span><span class="turn" aria-hidden="true">↺</span></span>
+            </button>` : `<div class="side side-ai"><span class="who who-ai">AI</span><p>${esc(x.ai)}</p></div>`) : ""}
+          </div>` : wwh({ how: x.how })}
+        </div></li>`).join("")}</ol>
+      ${s.overrule ? `<p class="overrule"><small class="lbl">Where I overruled the AI</small>${esc(s.overrule)}</p>` : ""}</section>` : ""}
+    ${s.decisions?.length ? `<section class="cs cs-decisions"><h2>Design decisions</h2><div class="dgrid">${s.decisions.map((d) => `
+      <button type="button" class="dcard flip-d" aria-pressed="false" aria-label="${esc(d.what)}. Press to see how, and what it cost">
+        <span class="face front">
+          ${d.img ? `<img class="d-img" src="${esc(d.img)}" alt="" loading="lazy">` : ""}
+          <span class="d-title">${esc(d.what)}</span>
+          ${d.why ? `<span class="d-why">${esc(d.why)}</span>` : ""}
+          <span class="turn" aria-hidden="true">${d.cost ? "How, and what it cost" : "How"} ↻</span>
+        </span>
+        <span class="face back">
+          <span class="d-title">${esc(d.what)}</span>
+          ${d.how ? `<span class="d-lbl">How</span><span class="d-txt">${esc(d.how)}</span>` : ""}
+          ${d.cost ? `<span class="d-lbl">What it cost</span><span class="d-txt d-cost">${esc(d.cost)}</span>` : ""}
+          <span class="turn" aria-hidden="true">↺</span>
+        </span>
+      </button>`).join("")}</div></section>` : ""}
+    ${s.beforeAfter ? `<section class="cs cs-ba"><h2>Before and after</h2><div class="ba-grid">
+      ${["before", "after"].map((k) => { const x = s.beforeAfter[k]; return `
+      <div class="ba ba-${k}" tabindex="0">
+        <figure class="ba-pic"><img src="${esc(x.img)}" alt="${esc(x.alt || "")}" loading="lazy" style="object-position:${esc(x.pos || "50% 50%")}">
+          <figcaption><span class="ba-tag">${k === "before" ? "Before" : "After"}</span><span class="ba-head">${esc(x.headline)}</span></figcaption></figure>
+        <div class="ba-cards">${x.cards.map((c, i) => `
+          <div class="ba-card" style="--i:${i}">${c.quote ? `<q>${esc(c.quote)}</q>` : `<b>${esc(c.big)}</b>`}<span>${esc(c.text)}</span></div>`).join("")}
+        </div>
+      </div>`; }).join("")}</div></section>`
+    : s.outcome ? `<section class="cs cs-outcome"><small class="lbl">Outcome</small><p>${esc(s.outcome)}</p></section>` : ""}
+    ${s.quote ? `<section class="cs cs-quote"><figure><blockquote>${esc(s.quote.text)}</blockquote><figcaption>${esc(s.quote.by)}</figcaption></figure></section>` : ""}
+    ${s.reflect ? `<section class="cs cs-next"><div class="nx-grid">
+      <div class="nx"><small class="lbl">What's next</small><p>${esc(s.reflect.next)}</p></div>
+      <div class="nx"><small class="lbl">What I learned</small><p>${esc(s.reflect.learned)}</p></div>
+    </div></section>` : ""}
+    <section class="cs cs-close">${endCta(a, s.live)}</section>`;
+
+  // Step media as slides: the illustration first, then real photos as evidence.
+  // Dots only; auto-advances every 3.5s while in view; click a photo for the viewer.
+  const slides = (x) => {
+    const s = [...(x.img ? [{ src: x.img, art: true }] : []), ...x.evidence];
+    return `<div class="slides" data-i="0">
+      <div class="sl-track" aria-label="${esc(x.step)}: illustration and ${x.evidence.length} photos">${s.map((v, k) => `
+        <figure class="sl ${v.art ? "sl-art" : ""}">${v.art
+          ? `<img class="ph-img" src="${esc(v.src)}" alt="" loading="lazy">`
+          : `<button type="button" class="sl-open" aria-label="Open photo: ${esc(v.cap)}"><img src="${esc(v.src)}" alt="${esc(v.cap)}" loading="lazy"></button>`}</figure>`).join("")}
+      </div>
+      <div class="sl-dots">${s.map((v, k) => `<button type="button" class="${k ? "" : "on"}" aria-label="Show image ${k + 1} of ${s.length}"></button>`).join("")}</div>
+    </div>`;
+  };
+  const slideTo = (box, i) => {
+    const t = box.querySelector(".sl-track"), n = t.children.length;
+    i = (i + n) % n;
+    t.scrollTo({ left: i * t.clientWidth, behavior: reduce.matches ? "auto" : "smooth" });
+  };
+  const slideSync = (box) => {
+    const t = box.querySelector(".sl-track"), i = Math.round(t.scrollLeft / t.clientWidth);
+    if (box.dataset.i == i) return;
+    box.dataset.i = i; box._p = 0; box.style.setProperty("--p", 0);
+    box.querySelectorAll(".sl-dots button").forEach((d, k) => d.classList.toggle("on", k === i));
+  };
+  document.addEventListener("scroll", (e) => {
+    if (e.target.classList?.contains("sl-track")) slideSync(e.target.closest(".slides"));
+  }, true);
+  document.addEventListener("click", (e) => {
+    const d = e.target.closest(".sl-dots button");
+    if (d) { const box = d.closest(".slides"); slideTo(box, [...d.parentNode.children].indexOf(d)); box.dataset.t = Date.now(); }
+  });
+  // Auto-advance: only slides on screen, not while hovered/focused or the viewer is open
+  const seen = new Set();
+  const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((en) => en.isIntersecting ? seen.add(en.target) : seen.delete(en.target)), { threshold: 0.5 }) : null;
+  const watchSlides = (root) => root.querySelectorAll(".slides").forEach((s) => io?.observe(s));
+  // Each set keeps its own clock; the active dot fills up as a progress bar
+  const SLIDE_MS = 3500;
+  let lastT = performance.now();
+  const tick = (now) => {
+    const dt = Math.min(now - lastT, 100); lastT = now;
+    seen.forEach((box) => {
+      if (!box.isConnected) return seen.delete(box);
+      const held = reduce.matches || document.hidden || lb.open || box.matches(":hover, :focus-within") || Date.now() - (+box.dataset.t || 0) < 3000;
+      if (held) return;
+      box._p = (box._p || 0) + dt / SLIDE_MS;
+      if (box._p >= 1) { box._p = 0; slideTo(box, +box.dataset.i + 1); }
+      box.style.setProperty("--p", box._p.toFixed(4));
+    });
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+
+  // Photo viewer (overlay): one framed photo with its note, count, close and arrows hugging it
+  const lb = { open: false, el: null, items: [], i: 0, from: null, x0: null };
+  const lbBuild = () => {
+    const el = document.createElement("div");
+    el.className = "lb"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Photos");
+    el.innerHTML = `<div class="lb-panel">
+        <div class="lb-pic"><img alt=""></div>
+        <div class="lb-bar"><p class="lb-cap"></p><span class="lb-count"></span></div>
+        <button type="button" class="lb-x" aria-label="Close">✕</button>
+        <button type="button" class="lb-prev" aria-label="Previous photo">←</button>
+        <button type="button" class="lb-next" aria-label="Next photo">→</button>
+      </div>`;
+    document.body.append(el);
+    el.addEventListener("click", (e) => {
+      if (e.target.closest(".lb-x") || e.target === el) lbClose();
+      else if (e.target.closest(".lb-prev")) lbGo(lb.i - 1);
+      else if (e.target.closest(".lb-next")) lbGo(lb.i + 1);
+    });
+    return el;
+  };
+  const lbGo = (i) => {
+    i = Math.max(0, Math.min(lb.items.length - 1, i));
+    const img = lb.el.querySelector(".lb-pic img"), v = lb.items[i], first = !lb.el.classList.contains("on") || lb.i === i;
+    const show = () => {
+      img.src = v.src; img.alt = v.cap;
+      lb.el.querySelector(".lb-cap").textContent = v.cap;
+      lb.el.querySelector(".lb-count").textContent = `${i + 1} / ${lb.items.length}`;
+      lb.el.querySelector(".lb-prev").disabled = i === 0;
+      lb.el.querySelector(".lb-next").disabled = i === lb.items.length - 1;
+      const done = () => lb.el.classList.remove("swap");
+      img.complete ? requestAnimationFrame(done) : (img.onload = done);
+    };
+    lb.i = i;
+    if (first || reduce.matches) return show();
+    lb.el.classList.add("swap");
+    setTimeout(show, 180);
+  };
+  const lbOpen = (box, btn) => {
+    lb.el ||= lbBuild();
+    const imgs = [...box.querySelectorAll(".sl-open img")];
+    lb.items = imgs.map((im) => ({ src: im.getAttribute("src"), cap: im.alt }));
+    lb.from = btn; lb.open = true; lb.i = -1;
+    lbGo(imgs.indexOf(btn.querySelector("img")));
+    document.documentElement.classList.add("lb-on");
+    lb.el.classList.add("on");
+    requestAnimationFrame(() => lb.el.querySelector(".lb-x").focus({ preventScroll: true }));
+  };
+  const lbClose = () => {
+    lb.open = false;
+    lb.el.classList.remove("on");
+    document.documentElement.classList.remove("lb-on");
+    lb.from?.focus({ preventScroll: true });
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".sl-open");
+    if (b) lbOpen(b.closest(".slides"), b);
+  });
+  // While the viewer is open, page gestures (wheel/swipe/keys) don't switch pages; swipe moves photos
+  const lbGuard = (e) => {
+    if (!lb.open) return;
+    e.stopPropagation();
+    if (e.type === "touchstart") { lb.x0 = e.touches[0].clientX; return; }
+    if (e.type === "touchend") {
+      const dx = lb.x0 == null ? 0 : e.changedTouches[0].clientX - lb.x0; lb.x0 = null;
+      if (Math.abs(dx) > 50) lbGo(lb.i + (dx < 0 ? 1 : -1));
+      return;
+    }
+    if (e.type !== "keydown") return;
+    if (e.key === "Escape") lbClose();
+    else if (e.key === "ArrowRight") lbGo(lb.i + 1);
+    else if (e.key === "ArrowLeft") lbGo(lb.i - 1);
+    else if (e.key === "Tab") { // keep focus inside
+      const f = [...lb.el.querySelectorAll("button:not(:disabled)")];
+      const k = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+    } else return;
+    if (e.key !== "Tab") e.preventDefault();
+  };
+  ["keydown", "wheel", "touchstart", "touchmove", "touchend"].forEach((t) => document.addEventListener(t, lbGuard, { capture: true, passive: t !== "keydown" }));
+
+  const renderCase = (p) => {
+    const i = P.indexOf(p), n = P[(i + 1) % P.length];
+    cas.style.cssText = tint(p);
+    cas.innerHTML = `
+      <section class="c-hero${p.image ? " has-cover" : ""}">
+        <div class="c-head">
+          <a class="back" href="#">← All work</a>
+          <h1><span>${esc(p.title)}</span></h1>
+          <p class="sub">${esc(p.line)}</p>
+        </div>
+        ${p.image ? `<span class="c-cover vt-cover"><img src="${esc(p.image)}" alt="" style="object-position:${esc(p.imagePos || "50% 50%")}"></span>` : ""}
+      </section>
+      <section class="c-info">
+        <dl class="meta">
+          <div><dt>Role</dt><dd>${esc(p.role)}</dd></div>
+          <div><dt>Timeline</dt><dd>${esc(p.timeline)}</dd></div>
+          <div><dt>Team</dt><dd>${esc(p.team)}</dd></div>
+          <div><dt>Status</dt><dd>${esc(p.tag)}</dd></div>
+        </dl>
+        ${p.article && !p.study ? artCard(p.article) : ""}
+      </section>
+      <section class="c-body">
+        ${p.study ? renderStudy(p.study, p.article) : `
+        <div class="tldr">
+          <div><b>Problem</b>One line on the problem goes here.</div>
+          <div><b>What I did</b>One line on your role and the key decision.</div>
+          <div><b>Result</b>${esc(p.result)}</div>
+        </div>
+        <div class="slot">Case study blocks go here (see KIT.md)</div>`}
+        <p class="next-label">Next project</p>
+        <a class="card band next" href="#${esc(n.id)}" style="${tint(n)}">
+          <span class="top">
+            <span class="mark" aria-hidden="true"></span>
+            <p class="desc">${esc(n.line)}</p>
+            <h3>${esc(n.title)}</h3>
+          </span>
+          <span class="pic">${n.image ? `<img src="${esc(n.image)}" alt="" loading="lazy" style="object-position:${esc(n.imagePos || "50% 50%")}">` : `<span class="ph">Project image</span>`}</span>
+        </a>
+      </section>`;
+    watchSlides(cas);
+  };
+
+  /* ---------- 4. The diagonal transition (used everywhere) ----------
+     dir "forward": old view tilts up and away, new one rises from below.
+     dir "back":    the mirror image. */
+  let busy = false, swallow = false;
+  const ease = "cubic-bezier(.76,0,.24,1)";
+
+  // Fallback for browsers without View Transitions: a tilted panel wipe
+  const veilWipe = async (fn, dir) => {
+    const s = dir === "back" || dir === "uncover" ? -1 : 1;
+    await veil.animate(
+      [{ transform: `translateY(${120 * s}vh) rotate(${8 * s}deg)` }, { transform: "translateY(-20vh) rotate(0deg)" }],
+      { duration: 650, easing: ease, fill: "forwards" }).finished;
+    fn();
+    await veil.animate(
+      [{ transform: "translateY(-20vh) rotate(0deg)" }, { transform: `translateY(${-170 * s}vh) rotate(${-6 * s}deg)` }],
+      { duration: 650, easing: ease, fill: "forwards" }).finished;
+  };
+
+  const transition = async (fn, dir = "forward") => {
+    if (busy) return;
+    busy = true;
+    root.dataset.dir = dir;
+    try {
+      if (reduce.matches) fn();
+      else if (document.startViewTransition) {
+        // If the browser aborts the transition (e.g. the window resizes), the swap still happens; skip the animation quietly
+        const vt = document.startViewTransition(fn);
+        vt.ready.catch(() => {});
+        await vt.finished.catch(() => {});
+      }
+      else await veilWipe(fn, dir);
+    } finally {
+      delete root.dataset.dir;
+      busy = false;
+      swallow = true; // eat the rest of this trackpad / wheel gesture
+    }
+  };
+
+  const toCards = () => homeState === "hero" && transition(() => { setHome("cards"); scrollTo(0, 0); }, "forward");
+  const toHero = () => homeState === "cards" && transition(() => { scrollTo(0, 0); setHome("hero"); }, "back");
+
+  /* ---------- 5. One scroll = one switch ----------
+     Wheel, swipe and keys are read as a gesture, not as distance. */
+  let lastWheel = 0, gestureFromTop = false, atTopSince = performance.now();
+  addEventListener("scroll", () => { atTopSince = scrollY <= 0 ? (atTopSince || performance.now()) : 0; }, { passive: true });
+  // Only go back to the hero if the page was already resting at the top,
+  // so momentum from scrolling up the page doesn't trigger it by accident
+  const restingAtTop = () => scrollY <= 0 && atTopSince && performance.now() - atTopSince > 250;
+
+  // On a case study, scrolling up from the very top goes back to the cards
+  // (diagonal back, the hero image shrinks into its card)
+  const caseToWork = () => {
+    if (location.hash) history.pushState(null, "", location.pathname + location.search);
+    go("work");
+  };
+
+  addEventListener("wheel", (e) => {
+    const onCase = !cas.hidden;
+    if (home.hidden && !onCase) return;
+    const now = performance.now(), gap = now - lastWheel;
+    lastWheel = now;
+    if (gap > 200) gestureFromTop = restingAtTop(); // a new gesture starts
+    if (busy) return e.preventDefault();
+    if (swallow) { if (gap < 200) return e.preventDefault(); swallow = false; }
+    if (onCase) {
+      if (e.deltaY < -4 && gestureFromTop && scrollY <= 0) { e.preventDefault(); caseToWork(); }
+      return;
+    }
+    if (homeState === "hero") {
+      e.preventDefault();
+      if (e.deltaY > 4) toCards();
+    } else if (e.deltaY < -4 && gestureFromTop && scrollY <= 0) {
+      e.preventDefault();
+      toHero();
+    }
+  }, { passive: false });
+
+  let y0 = null, touchFromTop = false, touchDone = false;
+  addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; touchFromTop = restingAtTop(); touchDone = false; }, { passive: true });
+  addEventListener("touchend", () => { touchDone = false; }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    const onCase = !cas.hidden;
+    if ((home.hidden && !onCase) || y0 === null) return;
+    if (touchDone || busy) return e.preventDefault(); // rest of the swipe that switched
+    const dy = y0 - e.touches[0].clientY;
+    if (onCase) {
+      if (dy < -60 && touchFromTop && scrollY <= 0) { e.preventDefault(); touchDone = true; caseToWork(); }
+      return;
+    }
+    if (homeState === "hero") {
+      e.preventDefault();
+      if (dy > 40) { touchDone = true; toCards(); }
+    } else if (dy < -60 && touchFromTop && scrollY <= 0) {
+      e.preventDefault(); touchDone = true; toHero();
+    }
+  }, { passive: false });
+
+  addEventListener("keydown", (e) => {
+    if (e.target.closest("input,textarea,select")) return;
+    const down = ["ArrowDown", "PageDown", " "].includes(e.key), up = ["ArrowUp", "PageUp"].includes(e.key);
+    if (!cas.hidden) { if (up && scrollY <= 0 && !busy) { e.preventDefault(); caseToWork(); } return; }
+    if (home.hidden) return;
+    if (homeState === "hero" && down) { e.preventDefault(); toCards(); }
+    else if (homeState === "cards" && up && scrollY <= 0) { e.preventDefault(); toHero(); }
+  });
+  $("#toWork").addEventListener("click", toCards);
+
+  /* ---------- 6. Routing between home and case studies ---------- */
+  let lastHomeY = 0;
+  const showCase = (p) => {
+    if (!home.hidden) lastHomeY = scrollY;
+    renderCase(p);
+    home.hidden = true; aboutv.hidden = true; cas.hidden = false;
+    document.body.classList.remove("on-about");
+    document.body.classList.add("on-case");
+    document.body.style.setProperty("--nav-ink", S.projectColors ? p.ink : "var(--ink)");
+    document.body.style.setProperty("--nav-bg", S.projectColors ? p.color : "var(--bg)");
+    syncChrome();
+    scrollTo(0, 0);
+  };
+  const showHome = (state, y = 0) => {
+    cas.hidden = true; aboutv.hidden = true; home.hidden = false;
+    document.body.classList.remove("on-case", "on-about");
+    setHome(state);
+    scrollTo(0, y);
+  };
+
+  let aboutFrom = "hero";
+  const showAbout = () => {
+    if (!home.hidden) lastHomeY = scrollY;
+    home.hidden = true; cas.hidden = true; aboutv.hidden = false;
+    document.body.classList.remove("on-case");
+    document.body.classList.add("on-about");
+    syncChrome();
+    scrollTo(0, 0);
+  };
+
+  // The card image that grows into a case-study hero (and shrinks back)
+  const cardPic = (id) => $(`.cards a[href="#${id}"] .pic`);
+  const clearCover = () => document.querySelectorAll(".cards .vt-cover").forEach((el) => el.classList.remove("vt-cover"));
+  let curCase = null;
+
+  const go = (id) => {
+    const p = P.find((x) => x.id === id);
+    if (p) {
+      clearCover();
+      // From the cards: the diagonal still runs, and the card's image lifts out and grows into the hero
+      const fromCards = !home.hidden && homeState === "cards" && p.image;
+      // From a case study's "Next project" card: that card's image grows the same way
+      const nextPic = !cas.hidden && p.image && $(`#case .next[href="#${p.id}"] .pic`);
+      if (fromCards) cardPic(p.id).classList.add("vt-cover");
+      if (nextPic) { $("#case .c-cover")?.classList.remove("vt-cover"); nextPic.classList.add("vt-cover"); }
+      curCase = p;
+      return transition(() => showCase(p), fromCards || nextPic ? "cover" : "forward").then(clearCover);
+    }
+    if (id === "about") {
+      if (!aboutv.hidden) return;
+      // From the hero the portrait itself grows into the page; elsewhere, the diagonal
+      const fromHero = !home.hidden && homeState === "hero";
+      aboutFrom = home.hidden ? "cards" : homeState;
+      return transition(showAbout, fromHero ? "expand" : "forward");
+    }
+    if (!aboutv.hidden) {
+      // Leaving About: shrink the photo back into the hero, or go to the cards
+      // "return" (Back link, browser Back) goes to where you came from
+      const state = id === "work" ? "cards" : id === "return" ? aboutFrom : "hero";
+      return transition(() => showHome(state, 0), state === "hero" ? "collapse" : "back");
+    }
+    if (!cas.hidden) {
+      // Leaving a case study: "All work" lands on the cards where you were
+      const state = id === "top" ? "hero" : "cards";
+      const shrink = state === "cards" && curCase && curCase.image;
+      const from = curCase;
+      clearCover();
+      return transition(() => {
+        showHome(state, state === "cards" ? lastHomeY : 0);
+        if (shrink) cardPic(from.id).classList.add("vt-cover"); // the hero image shrinks back into its card
+      }, shrink ? "uncover" : "back").then(clearCover);
+    }
+    if (id === "work") return homeState === "hero" ? toCards() : scrollTo({ top: 0, behavior: "smooth" });
+    if (id === "top") return homeState === "cards" ? (scrollTo(0, 0), toHero()) : null;
+    // About / Contact from the hero: open up the page, then scroll there
+    if (homeState === "hero") setHome("cards");
+    document.getElementById(id)?.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth" });
+  };
+
+  // Case studies use real hashes (#volo) so they can be shared and use Back.
+  addEventListener("hashchange", () => {
+    const id = location.hash.slice(1);
+    if (P.some((x) => x.id === id) || id === "about" || !cas.hidden || !aboutv.hidden)
+      go(id || (aboutv.hidden ? "work" : "return"));
+  });
+  // In-page links: "#" (logo), "#work", "#about", "#contact", "All work"
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    const id = a.getAttribute("href").slice(1);
+    if (P.some((x) => x.id === id) || id === "about") return; // the hash change handles these
+    e.preventDefault();
+    if (location.hash) history.pushState(null, "", location.pathname + location.search);
+    const back = a.classList.contains("back");
+    go(back && !cas.hidden ? "work" : back && !aboutv.hidden ? "return" : id || "top");
+  });
+
+  // AI cards flip to show why AI was used: hover on desktop, tap or Enter anywhere
+  document.addEventListener("click", (e) => {
+    const f = e.target.closest(".flip, .flip-d");
+    if (!f) return;
+    const on = !f.classList.contains("flipped");
+    f.classList.toggle("flipped", on);
+    f.setAttribute("aria-pressed", String(on));
+  });
+
+  /* ---------- 7. Light / dark switch (remembered in this browser) ---------- */
+  const themeBtn = $("#theme");
+  // Uses its own class on <body> (t-light / t-dark) so a host that changes
+  // <html> can't undo the choice
+  const sysDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  let theme = null;
+  const isDark = () => (theme ? theme === "dark" : sysDark());
+  const setTheme = (t) => {
+    theme = t;
+    document.body.classList.toggle("t-dark", t === "dark");
+    document.body.classList.toggle("t-light", t === "light");
+    themeBtn.setAttribute("aria-label", t === "dark" ? "Switch to light theme" : "Switch to dark theme");
+    themeBtn.setAttribute("aria-pressed", String(t === "dark"));
+    try { localStorage.setItem("theme", t); } catch {}
+  };
+  let saved = null; try { saved = localStorage.getItem("theme"); } catch {}
+  setTheme(saved || (isDark() ? "dark" : "light"));
+  themeBtn.addEventListener("click", () => setTheme(isDark() ? "light" : "dark"));
+
+  // Deep link on load (e.g. sharing #volo)
+  const start = location.hash.slice(1);
+  const sp = P.find((x) => x.id === start);
+  if (sp) showCase(sp); else if (start === "about") showAbout(); else syncChrome();
+
+  /* ---------- 8. Loader ----------
+     Each project image pops open inside the previous one (a growing
+     rectangle from the centre), the last one is the portrait. Below, a
+     counter rolls its digits up to 100. Then the portrait glides into its
+     spot in the hero and the page shows. */
+  const loader = $("#loader");
+  const finishLoading = () => { loader?.remove(); document.body.classList.remove("is-loading"); busy = false; };
+  if (loader && !reduce.matches) {
+    busy = true; // no scroll switches while loading
+    const box = $("#ldBox"), count = $("#ldCount");
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const ez = "cubic-bezier(.76,0,.24,1)";
+
+    // Rolling digits: three columns of 0–9, each slides to its digit
+    count.innerHTML = [0, 1, 2].map(() =>
+      `<span class="dg"><span class="col">${"0123456789".split("").map((d) => `<span>${d}</span>`).join("")}</span></span>`).join("") +
+      `<span class="pct">%</span>`;
+    const cols = [...count.querySelectorAll(".col")];
+    const setCount = (n) => String(Math.round(n)).padStart(3, "0").split("").forEach((d, i) => {
+      cols[i].style.transform = `translateY(${-d}em)`;
+      cols[i].parentElement.style.opacity = i === 0 && n < 100 ? .25 : 1;
+    });
+    setCount(0);
+
+    const srcs = [...P.filter((p) => p.image).map((p) => p.image), S.portraitSquare || S.portrait].filter(Boolean);
+    const load = (src) => new Promise((r) => { const i = new Image(); i.onload = i.onerror = () => r(i); i.src = src; });
+
+    (async () => {
+      // Wait for the images (at most ~2.5s), nudging the counter meanwhile
+      let n = 0;
+      const ticking = setInterval(() => setCount(n = Math.min(n + 3, 12)), 160);
+      await Promise.race([Promise.all(srcs.map(load)), wait(2500)]);
+      clearInterval(ticking);
+
+      // Pop each image open inside the last one
+      const steps = srcs.length;
+      for (let i = 0; i < steps; i++) {
+        const img = document.createElement("img");
+        img.className = "ld-img"; img.alt = ""; img.src = srcs[i];
+        if (i === steps - 1) img.style.objectPosition = "50% 30%";
+        box.appendChild(img);
+        img.animate([{ clipPath: "inset(38% 38% round 10px)", transform: "scale(1.25)" },
+                     { clipPath: "inset(0% 0% round 0px)", transform: "scale(1)" }],
+                    { duration: 720, easing: ez, fill: "both" });
+        setCount(Math.round(12 + (88 * (i + 1)) / steps * (i === steps - 1 ? 1 : 0.92 + Math.random() * 0.08)));
+        await wait(i === steps - 1 ? 900 : 430);
+      }
+      setCount(100);
+      await wait(500);
+
+      // Hand-off: on the hero, the portrait glides into place; elsewhere just fade
+      const target = !home.hidden && homeState === "hero" && $(".hero .portrait");
+      const fade = loader.animate([{ backgroundColor: getComputedStyle(loader).backgroundColor }, { backgroundColor: "transparent" }],
+                                  { duration: 700, easing: "ease", fill: "forwards" });
+      count.animate([{ opacity: 1 }, { opacity: 0, transform: "translate(-50%, 20px)" }], { duration: 400, easing: "ease", fill: "forwards" });
+      document.body.classList.remove("is-loading");
+      if (target) {
+        const a = box.getBoundingClientRect(), b = target.getBoundingClientRect();
+        box.style.transformOrigin = "0 0";
+        await box.animate([{ transform: "none" },
+          { transform: `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})` }],
+          { duration: 700, easing: ez, fill: "forwards" }).finished;
+      } else {
+        await box.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.9)" }], { duration: 500, easing: "ease", fill: "forwards" }).finished;
+      }
+      await fade.finished.catch(() => {});
+      finishLoading();
+    })().catch(finishLoading);
+  } else finishLoading();
+}
+
+/* Bento width follows the real cards row (padding changes on wide screens) */
+(function(){
+  const ul=document.querySelector('.cards'); if(!ul) return;
+  const set=()=>{const cs=getComputedStyle(ul),n=ul.children.length||4;
+    const w=ul.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-(n-1)*parseFloat(cs.columnGap||cs.gap||0);
+    if(w>0) ul.style.setProperty('--cards-row',w+'px');};
+  set(); new ResizeObserver(set).observe(ul); addEventListener('resize',set);
+})();
+
+/* Seasonal snow on Home and About (SITE.snow). A light canvas layer under the nav;
+   it ignores clicks, pauses on case studies and hidden tabs, and skips reduced motion. */
+(function(){
+  const S = window.SITE || {}, mode = S.snow ?? "auto", d = new Date(), m = d.getMonth(), day = d.getDate();
+  const season = m === 11 || (m === 0 && day <= 10);
+  if (mode === false || (mode === "auto" && !season)) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
+  document.body.appendChild(cv);
+  const ctx = cv.getContext("2d"), caseV = document.getElementById("case");
+  let W = 0, H = 0, dpr = 1, flakes = [], raf = 0, last = 0;
+  const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: 0.8 + Math.random() * 2.2,
+    v: 18 + Math.random() * 38, sway: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9, a: 0.35 + Math.random() * 0.5 });
+  const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(140, W * H / 11000)); while (flakes.length < n) flakes.push(make()); flakes.length = n; };
+  const on = () => caseV ? caseV.hidden : true;
+  // Snow settles on the hero portrait and the "See the work" button: each keeps a
+  // height map along its top edge that grows where flakes land and slowly spreads.
+  const piles = [{ sel: "#home .portrait", max: 16, r: 16 }, { sel: "#toWork", max: 7, r: 20 }].map((p) => ({ ...p, h: null, w: 0 }));
+  const COL = 3;
+  const pileRect = (p) => { const el = document.querySelector(p.sel); if (!el || el.closest("[hidden]")) return null;
+    const r = el.getBoundingClientRect(); if (r.width < 20 || r.bottom < 0 || r.top > H || getComputedStyle(el).opacity < 0.5) return null;
+    const n = Math.ceil(r.width / COL); if (!p.h || p.h.length !== n) { p.h = new Float32Array(n); p.t = new Float32Array(n); } return r; };
+  const cap = (p, i, n) => { const edge = Math.min(i, n - 1 - i) * COL; return p.max * Math.min(1, edge / p.r); };
+  const tick = (t) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    const show = on(); cv.style.opacity = show ? 1 : 0; if (!show) return;
+    const ink = getComputedStyle(document.body).color; ctx.clearRect(0, 0, W, H); ctx.fillStyle = ink;
+    const rects = piles.map(pileRect);
+    for (const f of flakes) { f.y += f.v * dt; f.sway += f.sw * dt; f.x += Math.sin(f.sway) * 12 * dt;
+      for (let k = 0; k < piles.length; k++) { const r = rects[k], p = piles[k]; if (!r) continue;
+        if (f.x > r.left && f.x < r.right) { const n = p.h.length, i = Math.min(n - 1, Math.floor((f.x - r.left) / COL));
+          if (f.y >= r.top - p.h[i] - f.r && f.y < r.top + 6) {
+            // Add to the target height in a soft, wide bump; the drawn height eases toward it
+            for (let j = -7; j <= 7; j++) { const q = i + j; if (q < 0 || q >= n) continue;
+              const w = Math.cos((j / 8) * Math.PI / 2) ** 2;
+              p.t[q] = Math.min(cap(p, q, n), p.t[q] + f.r * 0.9 * w); }
+            Object.assign(f, make(-4)); break; } } }
+      if (f.y > H + 4) Object.assign(f, make(-4)); if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
+      ctx.globalAlpha = f.a * 0.45; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
+    // Draw the piles: white snow with a soft shadow so it reads on light and dark
+    const dark = document.documentElement.dataset.theme === "dark";
+    for (let k = 0; k < piles.length; k++) { const r = rects[k], p = piles[k]; if (!r) continue; const h = p.t, n = h.length;
+      // Settle into a smooth drift: only peaks that stand above their neighbours slide down a little
+      for (let i = 2; i < n - 2; i++) { const avg = (h[i - 2] + h[i - 1] + h[i + 1] + h[i + 2]) / 4, d = h[i] - avg;
+        if (d > 0.3) { h[i] -= d * 0.25; h[i - 1] += d * 0.125; h[i + 1] += d * 0.125; } }
+      for (let i = 0; i < n; i++) h[i] = Math.min(h[i], cap(p, i, n));
+      const ease = Math.min(1, dt * 0.9); for (let i = 0; i < n; i++) p.h[i] += (h[i] - p.h[i]) * ease;
+      ctx.globalAlpha = dark ? 0.92 : 1; ctx.fillStyle = "#fff";
+      ctx.shadowColor = dark ? "rgba(0,0,0,0)" : "rgba(0,0,0,.22)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+      ctx.beginPath(); ctx.moveTo(r.left, r.top + 1);
+      let px = r.left, py = r.top + 1;
+      for (let i = 0; i < n; i++) { const x = r.left + i * COL + COL / 2, y = r.top + 1 - p.h[i];
+        ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; }
+      ctx.quadraticCurveTo(px, py, r.right, r.top + 1); ctx.closePath(); ctx.fill(); ctx.shadowColor = "rgba(0,0,0,0)"; }
+  };
+  size(); addEventListener("resize", size);
+  document.addEventListener("visibilitychange", () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(tick); });
+  raf = requestAnimationFrame(tick);
+})();
