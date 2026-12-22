@@ -657,9 +657,6 @@ html[data-dir=collapse]::view-transition-new(root){animation:undim .9s var(--eas
 }
 @container (max-height:230px){.tile:nth-child(5n+3){display:none}.tile b{font-size:22px}}
 
-/* Case hero frame takes the cover image's own shape: as tall as the space
-   allows, centred, never wider than the column, so nothing is cropped */
-.c-hero.has-cover .c-cover{flex:1 1 auto;align-self:center;aspect-ratio:var(--ar,4 / 3);width:auto;max-width:100%;height:auto}
-@media (max-width:720px),(orientation:portrait) and (max-width:1100px){
-  .c-hero.has-cover .c-cover{flex:none;align-self:stretch;width:100%;height:auto}
-}
+/* Case hero frame: width fills the column, height fits the image (its own shape), so nothing is cropped */
+.c-hero.has-cover{height:auto}
+.c-hero.has-cover .c-cover{flex:none;align-self:stretch;width:100%;height:auto;max-height:none;aspect-ratio:var(--ar,4 / 3)}
