@@ -26,6 +26,13 @@
       </a>
     </li>`).join("");
 
+  /* Each cover's own shape (width / height), so the case hero frame shows the whole image */
+  const COVER_AR = {};
+  P.forEach((p) => { if (!p.image) return; const im = new Image();
+    im.onload = () => { COVER_AR[p.image] = `${im.naturalWidth} / ${im.naturalHeight}`;
+      document.querySelectorAll("#case .c-cover").forEach((el) => { if (el.querySelector("img")?.getAttribute("src") === p.image) el.style.setProperty("--ar", COVER_AR[p.image]); }); };
+    im.src = p.image; });
+
   /* ---------- 1a. Writing (home) and photography (About) from data ---------- */
   const W = S.writing || {}, PH = S.photography || {};
   $("#writingAll").href = W.all || "#";
@@ -328,7 +335,7 @@
           <h1><span>${esc(p.title)}</span></h1>
           <p class="sub">${esc(p.line)}</p>
         </div>
-        ${p.image ? `<span class="c-cover vt-cover"><img src="${esc(p.image)}" alt="" style="object-position:${esc(p.imagePos || "50% 50%")}"></span>` : ""}
+        ${p.image ? `<span class="c-cover vt-cover" style="--ar:${COVER_AR[p.image] || "4 / 3"}"><img src="${esc(p.image)}" alt="" style="object-position:${esc(p.imagePos || "50% 50%")}"></span>` : ""}
       </section>
       <section class="c-info">
         <dl class="meta">
