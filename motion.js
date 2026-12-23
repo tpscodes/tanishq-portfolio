@@ -727,8 +727,8 @@
   const surf = (el, k) => { let s = state.get(el); if (!s) { s = { k, h: new Float32Array(N), t: new Float32Array(N), balls: [], w: 0 }; state.set(el, s); } return s; };
   // Rounded top edge: B = how far below the element's top the surface sits at each sample,
   // C = how much snow each sample can hold (less where the corner curves down, none on the wall)
-  const shape = (s, el, r) => { if (Math.abs(s.w - r.width) < 0.5) return; s.w = r.width; s.cw = r.width / N;
-    s.rad = clamp(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, 0, r.width / 2);
+  const shape = (s, el, r) => { if (Math.abs(s.w - r.width) < 0.5 && Math.abs(s.hh - r.height) < 0.5) return; s.hh = r.height; s.w = r.width; s.cw = r.width / N;
+    s.rad = clamp(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, 0, Math.min(r.width, r.height) / 2);
     s.B = new Float32Array(N); s.C = new Float32Array(N);
     for (let i = 0; i < N; i++) { const x = (i + 0.5) * s.cw; s.B[i] = s.base(x); const a = s.rad - Math.min(x, r.width - x);
       s.C[i] = s.k.max * (a <= 0 ? 1 : Math.pow(Math.max(0, 1 - (a / s.rad) ** 2), 1.2)); } };
