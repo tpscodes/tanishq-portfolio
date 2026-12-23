@@ -685,7 +685,10 @@
 })();
 
 /* Seasonal snow on Home and About (SITE.snow). A light canvas layer under the nav;
-   it ignores clicks, pauses on case studies and hidden tabs, and skips reduced motion. */
+   it ignores clicks, pauses on case studies and hidden tabs, and skips reduced motion.
+   Flakes drift away from the cursor. Snow settles along the top of the portrait, the
+   "See the work" button and the project cards: first an even layer, then soft drifts,
+   then a few snowballs that roll off if the cursor knocks them. */
 (function(){
   const S = window.SITE || {}, mode = S.snow ?? "auto", d = new Date(), m = d.getMonth(), day = d.getDate();
   const season = m === 11 || (m === 0 && day <= 10);
@@ -694,52 +697,96 @@
   const cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
   const ctx = cv.getContext("2d"), caseV = document.getElementById("case");
-  let W = 0, H = 0, dpr = 1, flakes = [], raf = 0, last = 0;
-  const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: 0.8 + Math.random() * 2.2,
-    v: 18 + Math.random() * 38, sway: Math.random() * 6.28, sw: 0.4 + Math.random() * 0.9, a: 0.35 + Math.random() * 0.5 });
+  let W = 0, H = 0, dpr = 1, flakes = [], raf = 0, last = 0, mx = -999, my = -999, mvx = 0;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: rnd(0.7, 2), vx: 0,
+    v: rnd(16, 46), sway: rnd(0, 6.28), sw: rnd(0.4, 1.3), a: rnd(0.45, 0.95) });
   const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(140, W * H / 11000)); while (flakes.length < n) flakes.push(make()); flakes.length = n; };
+    const n = Math.round(Math.min(150, W * H / 10000)); while (flakes.length < n) flakes.push(make()); flakes.length = n; };
   const on = () => caseV ? caseV.hidden : true;
-  // Snow settles on the hero portrait and the "See the work" button: each keeps a
-  // height map along its top edge that grows where flakes land and slowly spreads.
-  const piles = [{ sel: "#home .portrait", max: 16, r: 16 }, { sel: "#toWork", max: 7, r: 20 }].map((p) => ({ ...p, h: null, w: 0 }));
-  const COL = 3;
-  const pileRect = (p) => { const el = document.querySelector(p.sel); if (!el || el.closest("[hidden]")) return null;
-    const r = el.getBoundingClientRect(); if (r.width < 20 || r.bottom < 0 || r.top > H || getComputedStyle(el).opacity < 0.5) return null;
-    const n = Math.ceil(r.width / COL); if (!p.h || p.h.length !== n) { p.h = new Float32Array(n); p.t = new Float32Array(n); } return r; };
-  const cap = (p, i, n) => { const edge = Math.min(i, n - 1 - i) * COL; return p.max * Math.min(1, edge / p.r); };
+  addEventListener("pointermove", (e) => { mvx = e.clientX - mx; mx = e.clientX; my = e.clientY; }, { passive: true });
+  addEventListener("pointerleave", () => { mx = my = -999; });
+
+  // Surfaces snow settles on. Each keeps N height samples across its width (so a card that
+  // widens on hover just stretches its snow), an even base layer, and its snowballs.
+  const KINDS = [
+    { sel: "#home .portrait", max: 15, balls: 3, R: [5, 12] },
+    { sel: "#toWork", max: 6, balls: 1, R: [3, 6] },
+    { sel: "#home .cards .card", max: 9, balls: 2, R: [4, 9] },
+  ];
+  const N = 90, state = new WeakMap(), falling = [];
+  const surf = (el, k) => { let s = state.get(el); if (!s) { s = { k, h: new Float32Array(N), t: new Float32Array(N), base: 0, balls: [] }; state.set(el, s); } return s; };
+  const live = () => { const out = [];
+    for (const k of KINDS) document.querySelectorAll(k.sel).forEach((el) => {
+      if (el.closest("[hidden]")) return; const r = el.getBoundingClientRect();
+      if (r.width < 30 || r.bottom < 0 || r.top > H || r.top < 4) return;
+      if (getComputedStyle(el).opacity < 0.5) return; out.push({ r, s: surf(el, k) }); });
+    return out; };
+  const RAD = 16; // corner radius: snow thins out toward the rounded corners
+  const capAt = (s, r, i) => { const edge = Math.min(i, N - 1 - i) * (r.width / N); return s.k.max * Math.min(1, edge / RAD); };
+  const top = (s, r, x) => { const i = Math.max(0, Math.min(N - 1, Math.round(((x - r.left) / r.width) * N - 0.5))); return r.top + 1 - s.h[i]; };
+
   const tick = (t) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
     const show = on(); cv.style.opacity = show ? 1 : 0; if (!show) return;
-    const ink = getComputedStyle(document.body).color; ctx.clearRect(0, 0, W, H); ctx.fillStyle = ink;
-    const rects = piles.map(pileRect);
-    for (const f of flakes) { f.y += f.v * dt; f.sway += f.sw * dt; f.x += Math.sin(f.sway) * 12 * dt;
-      for (let k = 0; k < piles.length; k++) { const r = rects[k], p = piles[k]; if (!r) continue;
-        if (f.x > r.left && f.x < r.right) { const n = p.h.length, i = Math.min(n - 1, Math.floor((f.x - r.left) / COL));
-          if (f.y >= r.top - p.h[i] - f.r && f.y < r.top + 6) {
-            // Add to the target height in a soft, wide bump; the drawn height eases toward it
-            for (let j = -7; j <= 7; j++) { const q = i + j; if (q < 0 || q >= n) continue;
-              const w = Math.cos((j / 8) * Math.PI / 2) ** 2;
-              p.t[q] = Math.min(cap(p, q, n), p.t[q] + f.r * 0.9 * w); }
-            Object.assign(f, make(-4)); break; } } }
-      if (f.y > H + 4) Object.assign(f, make(-4)); if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
-      ctx.globalAlpha = f.a * 0.45; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); }
-    // Draw the piles: white snow with a soft shadow so it reads on light and dark
     const dark = document.documentElement.dataset.theme === "dark";
-    for (let k = 0; k < piles.length; k++) { const r = rects[k], p = piles[k]; if (!r) continue; const h = p.t, n = h.length;
-      // Settle into a smooth drift: only peaks that stand above their neighbours slide down a little
-      for (let i = 2; i < n - 2; i++) { const avg = (h[i - 2] + h[i - 1] + h[i + 1] + h[i + 2]) / 4, d = h[i] - avg;
-        if (d > 0.3) { h[i] -= d * 0.25; h[i - 1] += d * 0.125; h[i + 1] += d * 0.125; } }
-      for (let i = 0; i < n; i++) h[i] = Math.min(h[i], cap(p, i, n));
-      const ease = Math.min(1, dt * 0.9); for (let i = 0; i < n; i++) p.h[i] += (h[i] - p.h[i]) * ease;
-      ctx.globalAlpha = dark ? 0.92 : 1; ctx.fillStyle = "#fff";
-      ctx.shadowColor = dark ? "rgba(0,0,0,0)" : "rgba(0,0,0,.22)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-      ctx.beginPath(); ctx.moveTo(r.left, r.top + 1);
-      let px = r.left, py = r.top + 1;
-      for (let i = 0; i < n; i++) { const x = r.left + i * COL + COL / 2, y = r.top + 1 - p.h[i];
+    const ink = getComputedStyle(document.body).color; ctx.clearRect(0, 0, W, H);
+    const surfaces = live();
+    // Flakes: fall, sway, drift away from the cursor, settle on surfaces
+    ctx.fillStyle = dark ? "#fff" : ink;
+    for (const f of flakes) {
+      const dx = f.x - mx, dy = f.y - my, d2 = dx * dx + dy * dy;
+      if (d2 < 8100) { const dd = Math.sqrt(d2) || 1, push = (1 - dd / 90) * 260; f.vx += (dx / dd) * push * dt + mvx * 0.6 * dt; f.y += (dy / dd) * push * 0.3 * dt; }
+      f.vx *= Math.pow(0.08, dt);
+      f.y += f.v * dt; f.sway += f.sw * dt; f.x += (Math.sin(f.sway) * 12 + f.vx) * dt;
+      for (const { r, s } of surfaces) {
+        if (f.x <= r.left || f.x >= r.right) continue;
+        const i = Math.min(N - 1, Math.floor(((f.x - r.left) / r.width) * N));
+        if (f.y < r.top - s.h[i] - f.r || f.y > r.top + 6) continue;
+        const span = Math.max(3, Math.round(N * 18 / r.width));
+        for (let j = -span; j <= span; j++) { const q = i + j; if (q < 0 || q >= N) continue;
+          const w = Math.cos((j / (span + 1)) * Math.PI / 2) ** 2; s.t[q] = Math.min(capAt(s, r, q), s.t[q] + f.r * 0.7 * w); }
+        s.base = Math.min(s.k.max * 0.35, s.base + 0.05);
+        // Now and then a landing flake starts a snowball on a settled layer
+        if (s.base > s.k.max * 0.25 && s.balls.length < s.k.balls && Math.random() < 0.025) {
+          const u = rnd(0.12, 0.88); s.balls.push({ u, r: 0, R: rnd(s.k.R[0], s.k.R[1]) }); }
+        Object.assign(f, make(-4)); break; }
+      if (f.y > H + 4) Object.assign(f, make(-4)); if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
+      ctx.globalAlpha = f.a * (dark ? 0.7 : 0.45); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+    }
+    mvx *= 0.8;
+    // Surfaces: even base + drifts, eased so the snow builds up gradually
+    ctx.globalAlpha = dark ? 0.95 : 1;
+    const shade = dark ? "rgba(0,0,0,0)" : "rgba(0,0,0,.2)";
+    for (const { r, s } of surfaces) {
+      const tt = s.t;
+      for (let i = 2; i < N - 2; i++) { const avg = (tt[i - 2] + tt[i - 1] + tt[i + 1] + tt[i + 2]) / 4, dd = tt[i] - avg;
+        if (dd > 0.3) { tt[i] -= dd * 0.25; tt[i - 1] += dd * 0.125; tt[i + 1] += dd * 0.125; } }
+      const ease = Math.min(1, dt * 0.9);
+      for (let i = 0; i < N; i++) { const c = capAt(s, r, i), goal = Math.min(c, Math.max(tt[i], s.base * Math.min(1, c / s.k.max * 3)));
+        tt[i] = Math.min(tt[i], c); s.h[i] += (goal - s.h[i]) * ease; }
+      ctx.fillStyle = "#fff"; ctx.shadowColor = shade; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+      ctx.beginPath(); ctx.moveTo(r.left, r.top + 1); let px = r.left, py = r.top + 1;
+      for (let i = 0; i < N; i++) { const x = r.left + (i + 0.5) * r.width / N, y = r.top + 1 - s.h[i];
         ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); px = x; py = y; }
-      ctx.quadraticCurveTo(px, py, r.right, r.top + 1); ctx.closePath(); ctx.fill(); ctx.shadowColor = "rgba(0,0,0,0)"; }
+      ctx.quadraticCurveTo(px, py, r.right, r.top + 1); ctx.closePath(); ctx.fill();
+      // Snowballs sitting on the layer; the cursor knocks them off
+      for (let b = s.balls.length - 1; b >= 0; b--) { const ball = s.balls[b]; ball.r += (ball.R - ball.r) * Math.min(1, dt * 0.6);
+        const x = r.left + ball.u * r.width, y = top(s, r, x) - ball.r + 1.5;
+        if (Math.hypot(mx - x, my - y) < ball.r + 10) { falling.push({ x, y, r: ball.r, vx: (mvx >= 0 ? 1 : -1) * rnd(60, 140), vy: rnd(-120, -60) }); s.balls.splice(b, 1); continue; }
+        drawBall(x, y, ball.r, shade); }
+      ctx.shadowColor = "rgba(0,0,0,0)";
+    }
+    // Knocked-off snowballs fall away
+    for (let b = falling.length - 1; b >= 0; b--) { const f = falling[b]; f.vy += 900 * dt; f.x += f.vx * dt; f.y += f.vy * dt;
+      if (f.y - f.r > H) { falling.splice(b, 1); continue; } drawBall(f.x, f.y, f.r, shade); }
   };
+  function drawBall(x, y, r, shade) {
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, "#fff"); g.addColorStop(1, "#e4e4e4");
+    ctx.fillStyle = g; ctx.shadowColor = shade; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill(); ctx.fillStyle = "#fff";
+  }
   size(); addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(tick); });
   raf = requestAnimationFrame(tick);
