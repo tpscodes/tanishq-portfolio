@@ -662,7 +662,7 @@ html[data-dir=collapse]::view-transition-new(root){animation:undim .9s var(--eas
 .c-hero.has-cover .c-cover{flex:none;align-self:stretch;width:100%;height:auto;max-height:none;aspect-ratio:var(--ar,4 / 3)}
 
 /* Santa's sleigh (motion.js): drawn above the portrait, under the falling snow */
-.sleigh{position:fixed;left:0;top:0;z-index:14;pointer-events:none;opacity:0;transform-origin:70% 90%;will-change:transform}
+.sleigh{position:fixed;left:0;top:0;z-index:14;pointer-events:none;opacity:0;transform-origin:50% 90%;will-change:transform}
 .sleigh svg{display:block;width:100%;height:auto;overflow:visible}
 .sleigh .lf,.sleigh .lb{transform-box:fill-box;transform-origin:50% 0}
 .sleigh.fly .lf{animation:sl-gal .32s ease-in-out infinite alternate}
@@ -676,3 +676,5 @@ html[data-dir=collapse]::view-transition-new(root){animation:undim .9s var(--eas
 .sl-say::after{content:"";position:absolute;left:50%;top:100%;translate:-50% -1px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
 .sleigh.talk .sl-say{opacity:1;scale:1}
 @keyframes sl-gal{from{transform:rotate(-16deg)}to{transform:rotate(14deg)}}
+
+.sleigh.fly .d2 g{animation-delay:-.16s}
