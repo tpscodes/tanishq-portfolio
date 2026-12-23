@@ -744,7 +744,7 @@
   const ground = (s, x) => s.base(clamp(x, 0, s.w)) - s.h[col(s, x)];
 
   const tick = (t) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
-    const show = on(); cv.style.opacity = show ? 1 : 0; if (!show) return;
+    const show = on(); cv.style.opacity = show ? 1 : 0; if (sleigh && !show) sleigh.el.style.opacity = 0; if (!show) return;
     if (mx > -999 && pmx > -999 && dt > 0) { cvx = cvx * 0.6 + ((mx - pmx) / dt) * 0.4; cvy = cvy * 0.6 + ((my - pmy) / dt) * 0.4; } else { cvx *= 0.6; cvy *= 0.6; } pmx = mx; pmy = my;
     const dark = document.documentElement.dataset.theme === "dark";
     const ink = getComputedStyle(document.body).color; ctx.clearRect(0, 0, W, H);
@@ -819,19 +819,22 @@
       ctx.shadowColor = "rgba(0,0,0,0)";
     }
     for (let b = falling.length - 1; b >= 0; b--) { let f = falling[b];
+      if (f.dust) { f.vy += 700 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.life -= dt * 1.4; if (f.life <= 0) { falling.splice(b, 1); continue; }
+        ctx.globalAlpha = f.life; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill(); ctx.globalAlpha = dark ? 0.95 : 1; continue; }
       if (f.held) { const nx = f.x + (mx - f.x) * Math.min(1, dt * 25), ny = f.y + (my - f.y) * Math.min(1, dt * 25); f.spin += (nx - f.x) / f.r; f.x = nx; f.y = ny; drawBall(f, f.x, f.y, shade); continue; }
       const py = f.y; f.vy += 1100 * dt; f.vx *= Math.pow(0.6, dt); f.x += f.vx * dt; f.y += f.vy * dt; f.spin += f.vx * dt / f.r;
       if (f.vy > 0) for (const { r, s } of surfaces) { const lx = f.x - r.left; if (lx < f.r * 0.5 || lx > r.width - f.r * 0.5) continue;
         const gy = r.top + ground(s, lx) - f.r * 0.8; if (py <= gy + 1 && f.y >= gy) { f.x = lx; f.vx *= 0.5; s.balls.push(f); falling.splice(b, 1); f = null; break; } }
       if (!f) continue;
       if (f.y - f.r > H) { falling.splice(b, 1); continue; } drawBall(f, f.x, f.y, shade); }
+    if (sleigh) drawSleigh(t, surfaces);
     // Grab hand over a snowball
     if (!held) document.documentElement.style.cursor = hitBall(mx, my) ? "grab" : ""; else document.documentElement.style.cursor = "grabbing";
   };
   function ball(x, r, R, vx) { const n = 9, lump = []; for (let i = 0; i < n; i++) lump.push(rnd(-0.05, 0.05)); return { x, r, R, vx, spin: 0, lump }; }
   // Find the snowball under a point; picking one up takes it off its surface
   function hitBall(x, y, take) {
-    for (const f of falling) if (Math.hypot(f.x - x, f.y - y) < f.r + 6) { if (take) f.held = true; return f; }
+    for (const f of falling) if (!f.dust && Math.hypot(f.x - x, f.y - y) < f.r + 6) { if (take) f.held = true; return f; }
     for (const k of KINDS) for (const el of document.querySelectorAll(k.sel)) { const s = state.get(el); if (!s) continue;
       for (let i = 0; i < s.balls.length; i++) { const b = s.balls[i]; if (b.sx == null || Math.hypot(b.sx - x, b.sy - y) > b.r + 6) continue;
         if (take) { s.balls.splice(i, 1); Object.assign(b, { x: b.sx, y: b.sy, vy: 0, held: true }); falling.push(b); }
@@ -852,6 +855,37 @@
       ctx.beginPath(); ctx.arc(x + Math.cos(spin) * r * 0.5, y + Math.sin(spin) * r * 0.5, r * 0.18, 0, 6.283); ctx.fill(); }
     ctx.fillStyle = "#fff";
   }
+  // Santa's sleigh flies in once and lands on the snow on top of the portrait (SITE.sleigh)
+  const sleigh = S.sleigh === false ? null : (() => { const el = document.createElement("div"); el.className = "sleigh fly";
+    el.innerHTML = `<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 110"> <g id="sl-deer" transform="translate(0 6)"> <g class="lb"><path d="M60 68 L64 84 L60 99" stroke="#6e4630" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 68 L71 83 L70 99" stroke="#6e4630" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf"><path d="M32 68 L28 84 L31 99" stroke="#6e4630" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M38 68 L36 84 L40 99" stroke="#6e4630" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <ellipse cx="50" cy="61" rx="25" ry="10.5" fill="#8a5a3c"/> <path d="M74 56 q8 -6 6 3" fill="#f3e6d6"/> <path d="M31 60 L22 40 L31 37 L38 56 Z" fill="#8a5a3c"/> <ellipse cx="21" cy="36" rx="9" ry="5.6" fill="#8a5a3c" transform="rotate(-14 21 36)"/> <ellipse cx="13" cy="38.5" rx="4.2" ry="3.2" fill="#6e4630"/> <circle cx="20" cy="34" r="1.2" fill="#1b1b1b"/> <path d="M27 31 l5 -3" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/> <path d="M24 31 C24 22 20 18 16 12 M22 24 l-6 -3 M20 19 l-1 -6 M26 30 C30 22 34 20 36 12 M31 22 l5 -3 M34 16 l-1 -6" stroke="#c9a37a" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M30 55 q6 4 14 2" stroke="#b33a2e" stroke-width="2.4" fill="none"/> <circle cx="37" cy="58" r="1.8" fill="#e8c35a"/> </g> <use href="#sl-deer" x="78"/> <path d="M70 66 L80 66 M148 66 L182 66" stroke="#4a3426" stroke-width="1.4" fill="none"/> <path d="M75 68 C120 76 150 74 182 72" stroke="#4a3426" stroke-width="1" fill="none"/> <path d="M268 54 C262 26 296 20 300 40 C304 52 298 62 284 62 Z" fill="#7a5230"/> <path d="M276 30 q6 -4 12 0" stroke="#5b3b22" stroke-width="2" fill="none"/> <circle cx="238" cy="54" r="19" fill="#d23a2f"/> <path d="M220 50 q-10 2 -14 10" stroke="#d23a2f" stroke-width="7" stroke-linecap="round" fill="none"/> <circle cx="205" cy="61" r="4" fill="#f4f1ec"/> <circle cx="232" cy="31" r="10" fill="#f1c7a5"/> <path d="M222 33 C222 48 234 52 242 44 C244 40 243 36 242 34 Z" fill="#f7f5f2"/> <path d="M223 27 C224 14 238 10 250 14 L246 26 Z" fill="#d23a2f"/> <path d="M250 14 C256 16 258 22 256 27" stroke="#d23a2f" stroke-width="5" stroke-linecap="round" fill="none"/> <circle cx="256" cy="29" r="3.6" fill="#f7f5f2"/> <rect x="220" y="24" width="29" height="6" rx="3" fill="#f7f5f2"/> <circle cx="228" cy="31" r="1.1" fill="#1b1b1b"/> <circle cx="226" cy="35" r="1.6" fill="#e9a58c"/> <path d="M182 62 C176 62 172 56 176 50 C179 46 186 47 186 53 L190 66 L300 66 C306 66 312 58 314 48 L318 48 C318 66 312 92 292 92 L204 92 C192 92 186 80 182 62 Z" fill="#c0392b"/> <path d="M190 72 L306 72" stroke="#e0b04a" stroke-width="2.2"/> <path d="M200 86 L296 86" stroke="#9c2b20" stroke-width="2"/> <path d="M210 92 L210 102 M286 92 L286 102" stroke="#d9b25a" stroke-width="3"/> <path d="M174 92 C170 104 180 106 190 106 L300 106 C312 106 318 102 320 96" stroke="#d9b25a" stroke-width="3.4" fill="none" stroke-linecap="round"/> </svg>`; document.body.appendChild(el); return { el, t0: 0, landed: false, seen: 0 }; })();
+  function drawSleigh(t, surfaces) {
+    const P = document.querySelector("#home .portrait"), hit = P && surfaces.find((o) => state.get(P) === o.s);
+    if (!hit || (!sleigh.landed && document.body.classList.contains("is-loading"))) { sleigh.el.style.opacity = 0; if (!sleigh.landed) sleigh.seen = 0; return; }
+    const { r, s } = hit; if (!sleigh.seen) sleigh.seen = t; if (t - sleigh.seen < 1400 && !sleigh.landed) { sleigh.el.style.opacity = 0; return; }
+    // The whole team stands on the portrait: reindeer at the front, sleigh at the back
+    const w = r.width * 0.98, h = w * 110 / 330, X = r.left + (r.width - w) / 2;
+    const gx = X - r.left + w * 245 / 330, gy = r.top + ground(s, gx) + 1.5;   // snow top under the runners
+    const Y = gy - h;
+    if (!sleigh.t0) sleigh.t0 = t;
+    const D = 3400, k = Math.min(1, (t - sleigh.t0) / D);
+    let x = X, y = Y, rot = 0, sc = 1;
+    if (k < 1) { // cubic path in from the top right, slowing to touch down
+      const e = 1 - Math.pow(1 - k, 3), u = 1 - e;
+      const p0 = [W + 60, -h - 60], p1 = [W * 0.55, H * 0.05], p2 = [X + w * 0.9, Y - h * 1.6], p3 = [X, Y];
+      const B = (i) => u * u * u * p0[i] + 3 * u * u * e * p1[i] + 3 * u * e * e * p2[i] + e * e * e * p3[i];
+      x = B(0); y = B(1);
+      rot = (1 - e) * -9 + Math.sin(k * 9) * 2.5 * (1 - e); sc = 0.55 + 0.45 * e;
+    } else {
+      if (!sleigh.landed) { sleigh.landed = true; sleigh.el.classList.remove("fly"); sleigh.tl = t; puff(r.left + gx, gy, w); }
+      const b = (t - sleigh.tl) / 1000; y += -Math.abs(Math.sin(b * 7)) * 5 * Math.exp(-b * 4);
+    }
+    sleigh.el.style.opacity = 1; sleigh.el.style.width = w + "px";
+    sleigh.el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
+  }
+  // A small burst of snow where the sleigh touches down
+  function puff(cx, cy, w) { for (let i = 0; i < 26; i++) falling.push({ dust: true, x: cx + rnd(-w * 0.45, w * 0.25), y: cy - 2, r: rnd(0.8, 2.2),
+    vx: rnd(-120, 120), vy: rnd(-220, -80), spin: 0, life: 1 }); }
+
   size(); addEventListener("resize", size);
   document.addEventListener("visibilitychange", () => { cancelAnimationFrame(raf); last = 0; if (!document.hidden) raf = requestAnimationFrame(tick); });
   raf = requestAnimationFrame(tick);

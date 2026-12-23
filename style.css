@@ -660,3 +660,11 @@ html[data-dir=collapse]::view-transition-new(root){animation:undim .9s var(--eas
 /* Case hero frame: width fills the column, height fits the image (its own shape), so nothing is cropped */
 .c-hero.has-cover{height:auto}
 .c-hero.has-cover .c-cover{flex:none;align-self:stretch;width:100%;height:auto;max-height:none;aspect-ratio:var(--ar,4 / 3)}
+
+/* Santa's sleigh (motion.js): drawn above the portrait, under the falling snow */
+.sleigh{position:fixed;left:0;top:0;z-index:14;pointer-events:none;opacity:0;transform-origin:70% 90%;will-change:transform}
+.sleigh svg{display:block;width:100%;height:auto;overflow:visible}
+.sleigh .lf,.sleigh .lb{transform-box:fill-box;transform-origin:50% 0}
+.sleigh.fly .lf{animation:sl-gal .32s ease-in-out infinite alternate}
+.sleigh.fly .lb{animation:sl-gal .32s ease-in-out infinite alternate-reverse}
+@keyframes sl-gal{from{transform:rotate(-16deg)}to{transform:rotate(14deg)}}

@@ -50,6 +50,7 @@ window.SITE = {
     certificates: ["AI Product Designer", "Microsoft Front-End Developer Professional Certificate"],
   },
   snow: "auto", // "auto" = falls on Home and About from 1 Dec to 10 Jan; true = always; false = never
+  sleigh: true,   // Santa's sleigh lands on the portrait whenever the snow is on; false hides it
   linkedin: "https://www.linkedin.com/in/tanishqsardar/",
   portrait: "me.jpg",          // full-bleed About background
   portraitSquare: "me-square.jpg", // tighter crop for the hero square
