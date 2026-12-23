@@ -857,56 +857,69 @@
   }
   // Santa's sleigh flies in and lands on the snow on top of the portrait (SITE.sleigh)
   const sleigh = S.sleigh === false ? null : (() => { const el = document.createElement("div"); el.className = "sleigh fly";
-    el.innerHTML = `<span class="sl-say">Merry Christmas!</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 110"> <g class="deer d1" transform="translate(0 6)"> <g class="lb2"><path d="M70 66 L75 83 L74 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf2"><path d="M42 66 L41 83 L45 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lb"><path d="M60 68 L64 84 L60 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf"><path d="M31 68 L27 84 L30 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <ellipse cx="50" cy="61" rx="25" ry="10.5" fill="#8a5a3c"/> <path d="M74 56 q8 -6 6 3" fill="#f3e6d6"/> <path d="M31 60 L22 40 L31 37 L38 56 Z" fill="#8a5a3c"/> <ellipse cx="21" cy="36" rx="9" ry="5.6" fill="#8a5a3c" transform="rotate(-14 21 36)"/> <ellipse cx="13" cy="38.5" rx="4.2" ry="3.2" fill="#6e4630"/> <circle cx="20" cy="34" r="1.2" fill="#1b1b1b"/> <path d="M27 31 l5 -3" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/> <path d="M24 31 C24 22 20 18 16 12 M22 24 l-6 -3 M20 19 l-1 -6 M26 30 C30 22 34 20 36 12 M31 22 l5 -3 M34 16 l-1 -6" stroke="#c9a37a" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M30 55 q6 4 14 2" stroke="#b33a2e" stroke-width="2.4" fill="none"/> <circle cx="37" cy="58" r="1.8" fill="#e8c35a"/> </g> <g class="deer d2" transform="translate(78 6)"> <g class="lb2"><path d="M70 66 L75 83 L74 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf2"><path d="M42 66 L41 83 L45 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lb"><path d="M60 68 L64 84 L60 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf"><path d="M31 68 L27 84 L30 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <ellipse cx="50" cy="61" rx="25" ry="10.5" fill="#8a5a3c"/> <path d="M74 56 q8 -6 6 3" fill="#f3e6d6"/> <path d="M31 60 L22 40 L31 37 L38 56 Z" fill="#8a5a3c"/> <ellipse cx="21" cy="36" rx="9" ry="5.6" fill="#8a5a3c" transform="rotate(-14 21 36)"/> <ellipse cx="13" cy="38.5" rx="4.2" ry="3.2" fill="#6e4630"/> <circle cx="20" cy="34" r="1.2" fill="#1b1b1b"/> <path d="M27 31 l5 -3" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/> <path d="M24 31 C24 22 20 18 16 12 M22 24 l-6 -3 M20 19 l-1 -6 M26 30 C30 22 34 20 36 12 M31 22 l5 -3 M34 16 l-1 -6" stroke="#c9a37a" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M30 55 q6 4 14 2" stroke="#b33a2e" stroke-width="2.4" fill="none"/> <circle cx="37" cy="58" r="1.8" fill="#e8c35a"/> </g> <path d="M70 66 L80 66 M148 66 L182 66" stroke="#4a3426" stroke-width="1.4" fill="none"/> <path d="M75 68 C120 76 150 74 182 72" stroke="#4a3426" stroke-width="1" fill="none"/> <path d="M268 54 C262 26 296 20 300 40 C304 52 298 62 284 62 Z" fill="#7a5230"/> <path d="M276 30 q6 -4 12 0" stroke="#5b3b22" stroke-width="2" fill="none"/> <circle cx="238" cy="54" r="19" fill="#d23a2f"/> <path d="M220 50 q-10 2 -14 10" stroke="#d23a2f" stroke-width="7" stroke-linecap="round" fill="none"/> <circle cx="205" cy="61" r="4" fill="#f4f1ec"/> <circle cx="232" cy="31" r="10" fill="#f1c7a5"/> <path d="M222 33 C222 48 234 52 242 44 C244 40 243 36 242 34 Z" fill="#f7f5f2"/> <path d="M223 27 C224 14 238 10 250 14 L246 26 Z" fill="#d23a2f"/> <path d="M250 14 C256 16 258 22 256 27" stroke="#d23a2f" stroke-width="5" stroke-linecap="round" fill="none"/> <circle cx="256" cy="29" r="3.6" fill="#f7f5f2"/> <rect x="220" y="24" width="29" height="6" rx="3" fill="#f7f5f2"/> <circle cx="228" cy="31" r="1.1" fill="#1b1b1b"/> <circle cx="226" cy="35" r="1.6" fill="#e9a58c"/> <path d="M182 62 C176 62 172 56 176 50 C179 46 186 47 186 53 L190 66 L300 66 C306 66 312 58 314 48 L318 48 C318 66 312 92 292 92 L204 92 C192 92 186 80 182 62 Z" fill="#c0392b"/> <path d="M190 72 L306 72" stroke="#e0b04a" stroke-width="2.2"/> <path d="M200 86 L296 86" stroke="#9c2b20" stroke-width="2"/> <path d="M210 92 L210 102 M286 92 L286 102" stroke="#d9b25a" stroke-width="3"/> <path d="M174 92 C170 104 180 106 190 106 L300 106 C312 106 318 102 320 96" stroke="#d9b25a" stroke-width="3.4" fill="none" stroke-linecap="round"/> </svg>`; document.body.appendChild(el); return { el, t0: 0, mode: "wait", seen: 0 }; })();
-  // States: wait → in (flying down) → landed (bubble shows) → back to wait when the hero goes away
+    el.innerHTML = `<div class="sl-part sl-d1"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 112"><g transform="translate(0 6)"> <g class="lb2"><path d="M70 66 L75 83 L74 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf2"><path d="M42 66 L41 83 L45 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lb"><path d="M60 68 L64 84 L60 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf"><path d="M31 68 L27 84 L30 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <ellipse cx="50" cy="61" rx="25" ry="10.5" fill="#8a5a3c"/> <path d="M74 56 q8 -6 6 3" fill="#f3e6d6"/> <path d="M31 60 L22 40 L31 37 L38 56 Z" fill="#8a5a3c"/> <ellipse cx="21" cy="36" rx="9" ry="5.6" fill="#8a5a3c" transform="rotate(-14 21 36)"/> <ellipse cx="13" cy="38.5" rx="4.2" ry="3.2" fill="#6e4630"/> <circle cx="20" cy="34" r="1.2" fill="#1b1b1b"/> <path d="M27 31 l5 -3" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/> <path d="M24 31 C24 22 20 18 16 12 M22 24 l-6 -3 M20 19 l-1 -6 M26 30 C30 22 34 20 36 12 M31 22 l5 -3 M34 16 l-1 -6" stroke="#c9a37a" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M30 55 q6 4 14 2" stroke="#b33a2e" stroke-width="2.4" fill="none"/> <circle cx="37" cy="58" r="1.8" fill="#e8c35a"/> </g></svg></div><div class="sl-part sl-d2"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 112"><g transform="translate(0 6)"> <g class="lb2"><path d="M70 66 L75 83 L74 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf2"><path d="M42 66 L41 83 L45 99" stroke="#4a2f20" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lb"><path d="M60 68 L64 84 L60 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <g class="lf"><path d="M31 68 L27 84 L30 99" stroke="#7a4f35" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g> <ellipse cx="50" cy="61" rx="25" ry="10.5" fill="#8a5a3c"/> <path d="M74 56 q8 -6 6 3" fill="#f3e6d6"/> <path d="M31 60 L22 40 L31 37 L38 56 Z" fill="#8a5a3c"/> <ellipse cx="21" cy="36" rx="9" ry="5.6" fill="#8a5a3c" transform="rotate(-14 21 36)"/> <ellipse cx="13" cy="38.5" rx="4.2" ry="3.2" fill="#6e4630"/> <circle cx="20" cy="34" r="1.2" fill="#1b1b1b"/> <path d="M27 31 l5 -3" stroke="#8a5a3c" stroke-width="3" stroke-linecap="round"/> <path d="M24 31 C24 22 20 18 16 12 M22 24 l-6 -3 M20 19 l-1 -6 M26 30 C30 22 34 20 36 12 M31 22 l5 -3 M34 16 l-1 -6" stroke="#c9a37a" stroke-width="2" fill="none" stroke-linecap="round"/> <path d="M30 55 q6 4 14 2" stroke="#b33a2e" stroke-width="2.4" fill="none"/> <circle cx="37" cy="58" r="1.8" fill="#e8c35a"/> </g></svg></div><div class="sl-part sl-s"><span class="sl-say">Merry Christmas!</span><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="168 0 156 112"><path d="M268 54 C262 26 296 20 300 40 C304 52 298 62 284 62 Z" fill="#7a5230"/> <path d="M276 30 q6 -4 12 0" stroke="#5b3b22" stroke-width="2" fill="none"/> <circle cx="238" cy="54" r="19" fill="#d23a2f"/> <path d="M220 50 q-10 2 -14 10" stroke="#d23a2f" stroke-width="7" stroke-linecap="round" fill="none"/> <circle cx="205" cy="61" r="4" fill="#f4f1ec"/> <circle cx="232" cy="31" r="10" fill="#f1c7a5"/> <path d="M222 33 C222 48 234 52 242 44 C244 40 243 36 242 34 Z" fill="#f7f5f2"/> <path d="M223 27 C224 14 238 10 250 14 L246 26 Z" fill="#d23a2f"/> <path d="M250 14 C256 16 258 22 256 27" stroke="#d23a2f" stroke-width="5" stroke-linecap="round" fill="none"/> <circle cx="256" cy="29" r="3.6" fill="#f7f5f2"/> <rect x="220" y="24" width="29" height="6" rx="3" fill="#f7f5f2"/> <circle cx="228" cy="31" r="1.1" fill="#1b1b1b"/> <circle cx="226" cy="35" r="1.6" fill="#e9a58c"/> <path d="M182 62 C176 62 172 56 176 50 C179 46 186 47 186 53 L190 66 L300 66 C306 66 312 58 314 48 L318 48 C318 66 312 92 292 92 L204 92 C192 92 186 80 182 62 Z" fill="#c0392b"/> <path d="M190 72 L306 72" stroke="#e0b04a" stroke-width="2.2"/> <path d="M200 86 L296 86" stroke="#9c2b20" stroke-width="2"/> <path d="M210 92 L210 102 M286 92 L286 102" stroke="#d9b25a" stroke-width="3"/> <path d="M174 92 C170 104 180 106 190 106 L300 106 C312 106 318 102 320 96" stroke="#d9b25a" stroke-width="3.4" fill="none" stroke-linecap="round"/> </svg></div>`;
+    document.body.appendChild(el);
+    return { el, parts: [...el.querySelectorAll(".sl-part")], t0: 0, mode: "wait", seen: 0 }; })();
+  // The team is three pieces that each follow the flight path: lead reindeer, second reindeer, sleigh.
+  // Units are the original drawing's (330 wide); A = each piece's ground point in its own drawing,
+  // OFF = that point's place in the team, so followers trail the leader along the curve.
+  const PART = [{ vb: [0, 82], A: [41, 105], off: 0 }, { vb: [0, 82], A: [41, 105], off: 78 }, { vb: [168, 156], A: [246, 106], off: 205 }];
+  // States: wait → in (flying) → landed (bubble shows) → back to wait when the hero goes away
   function drawSleigh(t, surfaces) {
     const L = sleigh, el = L.el, P = document.querySelector("#home .portrait"), hit = P && surfaces.find((o) => state.get(P) === o.s);
     const loading = document.body.classList.contains("is-loading") || !document.querySelector(".is-hero");
-    if (!hit || loading) {
-      // Leaving the hero: the page transition carries the sleigh away with the old page,
-      // so the live one just hides and flies in again next time the hero is back
-      el.classList.remove("talk");
-      el.style.opacity = 0; L.mode = "wait"; L.seen = 0; return; }
+    if (!hit || loading) { el.classList.remove("talk"); el.style.opacity = 0; L.mode = "wait"; L.seen = 0; return; }
     const { r, s } = hit;
     if (L.mode === "wait") { if (!L.seen) L.seen = t; if (t - L.seen < 900) { el.style.opacity = 0; return; }
-      L.mode = "in"; L.t0 = t; el.classList.add("fly"); el.classList.remove("talk"); }
-    // Small and centred on the portrait: reindeer at the front, sleigh at the back
-    const w = Math.max(140, r.width * 0.66), h = w * 110 / 330, X = r.left + (r.width - w) / 2;
-    const gx = X - r.left + w * 245 / 330, gy = r.top + ground(s, gx) + 1.5;   // snow top under the runners
-    const Y = gy - h;
-    // Entrance: sweeps in from the right, dives, swings back up and glides in slowly to touch
-    // down, like a sleigh in an animated film
+      L.mode = "in"; L.t0 = t; L.arc = null; el.classList.add("fly"); el.classList.remove("talk"); }
+    const w = Math.max(140, r.width * 0.66), u = w / 330, X0 = r.left + (r.width - w) / 2;
+    // where each piece stands once landed: on the snow over the portrait
+    const lead = [X0 + 41 * u, 0]; lead[1] = r.top + ground(s, lead[0] - r.left) + 1.5;
     const D = 7200, k = L.mode === "in" ? Math.min(1, (t - L.t0) / D) : 1;
-    let x = X, y = Y, rot = 0, sc = 1;
     const dtS = Math.min(0.05, (t - (L.lt || t)) / 1000); L.lt = t;
+    const pose = []; // [x, y, rotation] per piece
     if (k < 1) {
-      // Always travelling left, so the team never has to turn round: a dive on the right,
-      // a swing back up above the portrait, then a slow glide down onto it
-      const pts = [[W + w, H * 0.08], [W * 0.88, H * 0.3], [W * 0.76, H * 0.38], [Math.min(W * 0.64, X + w * 1.8), Y - h * 2.2],
-        [X + w * 0.9, Y - h * 1.3], [X + w * 0.35, Y - h * 0.25], [X, Y]];
-      const n = pts.length - 1, P = (j) => pts[Math.max(0, Math.min(n, j))];
-      const at = (g) => { const f = Math.min(n - 1e-6, g * n), i = Math.floor(f), u = f - i;
-        const cr = (c) => { const p0 = P(i - 1)[c], p1 = P(i)[c], p2 = P(i + 1)[c], p3 = P(i + 2)[c];
-          return 0.5 * ((2 * p1) + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u); };
+      // Lead reindeer's path: in from the right, dive, swing up above the portrait, glide down,
+      // then run level along the top so the second reindeer and the sleigh settle in behind it
+      const [lx, ly] = lead, h = 110 * u;
+      const pts = [[W + w * 1.5, H * 0.08], [W * 0.86, H * 0.3], [W * 0.72, H * 0.4], [Math.min(W * 0.6, lx + w * 2), ly - h * 2.4],
+        [lx + w * 1.15, ly - h * 1.1], [lx + 205 * u, ly - 1], [lx + 78 * u, ly], [lx, ly]];
+      const n = pts.length - 1, Pt = (j) => pts[Math.max(0, Math.min(n, j))];
+      const at = (g) => { g = Math.max(0, Math.min(1, g)); const f = Math.min(n - 1e-6, g * n), i = Math.floor(f), v = f - i;
+        const cr = (c) => { const p0 = Pt(i - 1)[c], p1 = Pt(i)[c], p2 = Pt(i + 1)[c], p3 = Pt(i + 2)[c];
+          return 0.5 * ((2 * p1) + (-p0 + p2) * v + (2 * p0 - 5 * p1 + 4 * p2 - p3) * v * v + (-p0 + 3 * p1 - 3 * p2 + p3) * v * v * v); };
         return [cr(0), cr(1)]; };
-      // Even speed along the curve (arc-length table, built once per flight), easing off at the end
-      if (!L.arc) { L.arc = [0]; let q = at(0); for (let j = 1; j <= 240; j++) { const c = at(j / 240); L.arc.push(L.arc[j - 1] + Math.hypot(c[0] - q[0], c[1] - q[1])); q = c; } }
+      if (!L.arc) { L.arc = [0]; let q = at(0); for (let j = 1; j <= 300; j++) { const c = at(j / 300); L.arc.push(L.arc[j - 1] + Math.hypot(c[0] - q[0], c[1] - q[1])); q = c; } }
+      const total = L.arc[300], byDist = (d) => { if (d <= 0) { const a = at(0); return [a[0] - d * 0.9, a[1] + d * 0.3]; }
+        let j = 1; while (j < 300 && L.arc[j] < d) j++; return at((j - 1 + (d - L.arc[j - 1]) / Math.max(1e-6, L.arc[j] - L.arc[j - 1])) / 300); };
       const ease = k < 0.7 ? (k / 0.7) * 0.82 : 0.82 + 0.18 * (1 - Math.pow(1 - (k - 0.7) / 0.3, 2));
-      const goal = ease * L.arc[240]; let j = 1; while (j < 240 && L.arc[j] < goal) j++;
-      const g = (j - 1 + (goal - L.arc[j - 1]) / Math.max(1e-6, L.arc[j] - L.arc[j - 1])) / 240;
-      [x, y] = at(Math.min(1, g)); y += Math.sin(k * 24) * 3 * (1 - k);
-      const vx = x - (L.px ?? x), vy = y - (L.py ?? y); L.px = x; L.py = y;
-      const tilt = -Math.max(-18, Math.min(18, Math.atan2(vy, Math.abs(vx) + 0.001) * 57 * 0.6)) * Math.min(1, (1 - k) * 6);
-      L.rot = (L.rot ?? 0) + (tilt - (L.rot ?? 0)) * Math.min(1, dtS * 6); rot = L.rot;
-      sc = 0.6 + 0.4 * Math.min(1, k * 1.3);
+      const dLead = ease * total;
+      PART.forEach((p, i) => { const d = dLead - p.off * u, a = byDist(d), b = byDist(d - 6), c = byDist(d + 6);
+        // lean with the curve: nose down when diving, up when climbing (the drawing faces left)
+        let ang = Math.atan2(c[1] - b[1], c[0] - b[0]) * 57.3 - 180; while (ang < -180) ang += 360; while (ang > 180) ang -= 360;
+        ang = Math.max(-28, Math.min(28, ang * 0.8));
+        const bob = i < 2 ? Math.sin(t / 160 + i * 1.7) * 2.2 * (1 - k) : Math.sin(t / 300) * 1.2 * (1 - k);
+        const prev = L.rot?.[i] ?? ang; const rr = prev + (ang - prev) * Math.min(1, dtS * 8);
+        pose.push([a[0], a[1] + bob, rr]); });
+      L.rot = pose.map((q) => q[2]);
     } else {
-      L.px = L.py = undefined; L.rot = 0; L.arc = null;
-      if (L.mode === "in") { L.mode = "landed"; el.classList.remove("fly"); L.tl = t; puff(r.left + gx, gy, w); setTimeout(() => L.mode === "landed" && el.classList.add("talk"), 350); }
-      const b = (t - L.tl) / 1000; y += -Math.abs(Math.sin(b * 7)) * 3 * Math.exp(-b * 4);
+      if (L.mode === "in") { L.mode = "landed"; el.classList.remove("fly"); L.tl = t; L.rot = null;
+        puff(X0 + 246 * u, r.top + ground(s, X0 + 246 * u - r.left), w); setTimeout(() => L.mode === "landed" && el.classList.add("talk"), 350); }
+      const bt = (t - L.tl) / 1000, hop = -Math.abs(Math.sin(bt * 7)) * 3 * Math.exp(-bt * 4);
+      PART.forEach((p, i) => { const x = X0 + (p.off + 41) * u; pose.push([x, r.top + ground(s, x - r.left) + 1.5 + hop * (i === 2 ? 1 : 0.6), 0]); });
     }
-    L.x = x; L.y = y; L.w = w;
-    el.style.opacity = 1; el.style.width = w + "px";
-    el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
+    el.style.opacity = 1;
+    PART.forEach((p, i) => { const e = L.parts[i], [x, y, rot] = pose[i], pw = p.vb[1] * u, ax = (p.A[0] - p.vb[0]) * u, ay = p.A[1] * u;
+      e.style.width = pw + "px"; e.style.transformOrigin = `${ax}px ${ay}px`;
+      e.style.transform = `translate(${x - ax}px,${y - ay}px) rotate(${rot}deg)`; });
+    // Reins: slack lines from each reindeer's chest back to the next piece, sagging between them
+    const pt = (i, lx, ly) => { const p = PART[i], [x, y, rot] = pose[i], dx = (lx - p.A[0]) * u, dy = (ly - p.A[1]) * u, c = Math.cos(rot / 57.3), sn = Math.sin(rot / 57.3);
+      return [x + dx * c - dy * sn, y + dx * sn + dy * c]; };
+    ctx.save(); ctx.globalAlpha = 1; ctx.shadowColor = "rgba(0,0,0,0)"; ctx.strokeStyle = "#5a3a26"; ctx.lineWidth = Math.max(1, 1.3 * u * 2.2);
+    for (const [a, b] of [[pt(0, 70, 70), pt(1, 33, 68)], [pt(1, 70, 70), pt(2, 182, 68)]]) {
+      const mx2 = (a[0] + b[0]) / 2, my2 = (a[1] + b[1]) / 2 + 6 * u * 2.2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.quadraticCurveTo(mx2, my2, b[0], b[1]); ctx.stroke(); }
+    ctx.restore();
   }
   // A small burst of snow where the sleigh touches down
   function puff(cx, cy, w) { for (let i = 0; i < 26; i++) falling.push({ dust: true, x: cx + rnd(-w * 0.45, w * 0.25), y: cy - 2, r: rnd(0.8, 2.2),
