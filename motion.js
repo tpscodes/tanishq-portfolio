@@ -697,7 +697,8 @@
   const cv = document.createElement("canvas"); cv.className = "snow"; cv.setAttribute("aria-hidden", "true");
   document.body.appendChild(cv);
   const ctx = cv.getContext("2d"), caseV = document.getElementById("case");
-  let W = 0, H = 0, dpr = 1, flakes = [], raf = 0, last = 0, mx = -999, my = -999, pmx = -999, cvx = 0;
+  let W = 0, H = 0, dpr = 1, flakes = [], raf = 0, last = 0, mx = -999, my = -999, pmx = -999, pmy = -999, cvx = 0, cvy = 0, held = null, dragged = false;
+  const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches;
   const rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const make = (y) => ({ x: Math.random() * W, y: y ?? Math.random() * H, r: rnd(0.7, 2), vx: 0,
     v: rnd(16, 46), sway: rnd(0, 6.28), sw: rnd(0.4, 1.3), a: rnd(0.45, 0.95) });
@@ -705,7 +706,14 @@
     cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = Math.round(Math.min(150, W * H / 10000)); while (flakes.length < n) flakes.push(make()); flakes.length = n; };
   const on = () => caseV ? caseV.hidden : true;
-  addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  addEventListener("pointermove", (e) => { mx = e.clientX; my = e.clientY; if (held) dragged = true; }, { passive: true });
+  // Grab a snowball: press on it, drag, let go to throw it. The press doesn't reach the
+  // card or button underneath, and a drag doesn't count as a click.
+  addEventListener("pointerdown", (e) => { if (e.button !== 0) return; const hit = on() && hitBall(e.clientX, e.clientY, true); if (!hit) return;
+    e.preventDefault(); e.stopPropagation(); held = hit; dragged = false; }, true);
+  addEventListener("pointerup", () => { if (!held) return; held.vx = clamp(cvx, -1400, 1400); held.vy = clamp(cvy, -1400, 900); held.held = false; held = null;
+    document.documentElement.style.cursor = ""; }, true);
+  addEventListener("click", (e) => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   document.documentElement.addEventListener("pointerleave", () => { mx = my = pmx = -999; });
 
   // Surfaces snow settles on. Each keeps N height samples across its width (a card that
@@ -737,7 +745,7 @@
 
   const tick = (t) => { raf = requestAnimationFrame(tick); const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
     const show = on(); cv.style.opacity = show ? 1 : 0; if (!show) return;
-    if (mx > -999 && pmx > -999 && dt > 0) cvx = cvx * 0.6 + ((mx - pmx) / dt) * 0.4; else cvx *= 0.6; pmx = mx;
+    if (mx > -999 && pmx > -999 && dt > 0) { cvx = cvx * 0.6 + ((mx - pmx) / dt) * 0.4; cvy = cvy * 0.6 + ((my - pmy) / dt) * 0.4; } else { cvx *= 0.6; cvy *= 0.6; } pmx = mx; pmy = my;
     const dark = document.documentElement.dataset.theme === "dark";
     const ink = getComputedStyle(document.body).color; ctx.clearRect(0, 0, W, H);
     const surfaces = live();
@@ -756,9 +764,9 @@
         for (let j = -span; j <= span; j++) { const q = i + j; if (q < 0 || q >= N) continue;
           const w = Math.cos((j / (span + 1)) * Math.PI / 2) ** 2; s.t[q] = Math.min(s.C[q], s.t[q] + f.r * 0.7 * w); }
         // and a thin even layer everywhere, so the whole top turns white over time
-        for (let q = 0; q < N; q++) if (s.t[q] < s.C[q] * 0.35) s.t[q] += 0.012;
-        if (s.t[N >> 1] > s.k.max * 0.25 && s.balls.length < s.k.balls && Math.random() < 0.02) {
-          const R = rnd(s.k.R[0], s.k.R[1]); s.balls.push({ x: rnd(0.15, 0.85) * r.width, r: 0.5, R, vx: 0, spin: 0 }); }
+        for (let q = 0; q < N; q++) if (s.t[q] < s.C[q] * 0.6) s.t[q] += 0.03;
+        if (touchOnly && s.t[N >> 1] > s.k.max * 0.25 && s.balls.length < s.k.balls && Math.random() < 0.02) {
+          const R = rnd(s.k.R[0], s.k.R[1]); s.balls.push(ball(rnd(0.15, 0.85) * r.width, 0.5, R, 0)); }
         Object.assign(f, make(-4)); break; }
       if (f.y > H + 4) Object.assign(f, make(-4)); if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
       ctx.globalAlpha = f.a * (dark ? 0.7 : 0.45); ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
@@ -775,13 +783,13 @@
       const lx = mx - r.left, inBand = lx > 4 && lx < r.width - 4 && my > r.top + ground(s, lx) - 14 && my < r.top + s.B[col(s, lx)] + 10;
       if (inBand && Math.abs(cvx) > 60 && h[col(s, lx)] > 2 && s.balls.length < s.k.balls + 4 &&
           !s.balls.some((b) => Math.abs(b.x - lx) < b.r + 22)) {
-        const dir = Math.sign(cvx); s.balls.push({ x: clamp(lx + dir * 8, 2, r.width - 2), r: 2.5, R: 2.5, vx: cvx * 0.5, spin: 0, plow: true }); }
+        const dir = Math.sign(cvx); s.balls.push(ball(clamp(lx + dir * 8, 2, r.width - 2), 2.5, 2.5, cvx * 0.5)); }
       // Snowballs: pushed by the cursor, roll with a little momentum, pick up snow as they roll,
       // roll down the rounded corners on their own, and fall once they leave the top
       for (let b = s.balls.length - 1; b >= 0; b--) { const ball = s.balls[b], x0 = ball.x;
         if (ball.r < ball.R) ball.r += (ball.R - ball.r) * Math.min(1, dt * 0.6);
         const by = r.top + ground(s, ball.x) - ball.r * 0.8, dx = r.left + ball.x - mx, dy = by - my, reach = ball.r + 8;
-        if (Math.abs(dx) < reach && Math.abs(dy) < ball.r + 12) {
+        if (Math.abs(dx) < reach && Math.abs(dy) < ball.r + 12 && Math.abs(cvx) > 120 && Math.abs(cvx) > 2 * Math.abs(cvy) && Math.sign(cvx) === Math.sign(dx || cvx)) {
           const dir = dx !== 0 ? Math.sign(dx) : Math.sign(cvx) || 1, target = lx + dir * reach;
           ball.x = target; ball.vx = Math.sign(cvx) === dir ? clamp(cvx, -900, 900) * 0.8 : (target - x0) / Math.max(dt, 0.008) * 0.5;
         } else {
@@ -791,8 +799,13 @@
         if (moved > 0.05) { let area = 0; const a = col(s, ball.x - ball.r * 0.7), z = col(s, ball.x + ball.r * 0.7);
           for (let q = a; q <= z; q++) { const take = Math.min(Math.max(0, h[q] - 1.2), moved * 0.4); h[q] -= take; tt[q] = Math.min(tt[q], h[q]); area += take * s.cw; }
           const nr = Math.min(s.k.big, Math.sqrt(ball.r * ball.r + area * 0.5 / Math.PI)); ball.r = nr; ball.R = Math.max(ball.R, nr); }
-        if (ball.x < 1 || ball.x > r.width - 1) { falling.push({ x: r.left + ball.x, y: by, r: ball.r, vx: ball.vx, vy: 0, spin: ball.spin }); s.balls.splice(b, 1); }
+        if (ball.x < 1 || ball.x > r.width - 1) { Object.assign(ball, { x: r.left + ball.x, y: by, vy: 0 }); falling.push(ball); s.balls.splice(b, 1); }
       }
+      // Snowballs side by side push each other apart instead of overlapping
+      s.balls.sort((a, b) => a.x - b.x);
+      for (let b = 1; b < s.balls.length; b++) { const A = s.balls[b - 1], Z = s.balls[b], gap = A.r + Z.r - (Z.x - A.x);
+        if (gap > 0) { const wa = Z.r * Z.r / (A.r * A.r + Z.r * Z.r); A.x -= gap * wa; Z.x += gap * (1 - wa);
+          const v = (A.vx * A.r * A.r + Z.vx * Z.r * Z.r) / (A.r * A.r + Z.r * Z.r); if (A.vx > Z.vx) { A.vx = v; Z.vx = v; } } }
       // Draw the snow: an uneven top over the element's own rounded edge
       ctx.fillStyle = "#fff"; ctx.shadowColor = shade; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
       const X = (i) => r.left + (i + 0.5) * s.cw;
@@ -802,17 +815,38 @@
       ctx.quadraticCurveTo(px, py, r.right, r.top + s.base(s.w));
       for (let i = N - 1; i >= 0; i--) ctx.lineTo(X(i), r.top + 0.5 + s.B[i]);
       ctx.closePath(); ctx.fill();
-      for (const ball of s.balls) drawBall(r.left + ball.x, r.top + ground(s, ball.x) - ball.r * 0.8, ball.r, ball.spin, shade);
+      for (const ball of s.balls) { ball.sx = r.left + ball.x; ball.sy = r.top + ground(s, ball.x) - ball.r * 0.8; drawBall(ball, ball.sx, ball.sy, shade); }
       ctx.shadowColor = "rgba(0,0,0,0)";
     }
-    for (let b = falling.length - 1; b >= 0; b--) { const f = falling[b]; f.vy += 1100 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.spin += f.vx * dt / f.r;
-      if (f.y - f.r > H) { falling.splice(b, 1); continue; } drawBall(f.x, f.y, f.r, f.spin, shade); }
+    for (let b = falling.length - 1; b >= 0; b--) { let f = falling[b];
+      if (f.held) { const nx = f.x + (mx - f.x) * Math.min(1, dt * 25), ny = f.y + (my - f.y) * Math.min(1, dt * 25); f.spin += (nx - f.x) / f.r; f.x = nx; f.y = ny; drawBall(f, f.x, f.y, shade); continue; }
+      const py = f.y; f.vy += 1100 * dt; f.vx *= Math.pow(0.6, dt); f.x += f.vx * dt; f.y += f.vy * dt; f.spin += f.vx * dt / f.r;
+      if (f.vy > 0) for (const { r, s } of surfaces) { const lx = f.x - r.left; if (lx < f.r * 0.5 || lx > r.width - f.r * 0.5) continue;
+        const gy = r.top + ground(s, lx) - f.r * 0.8; if (py <= gy + 1 && f.y >= gy) { f.x = lx; f.vx *= 0.5; s.balls.push(f); falling.splice(b, 1); f = null; break; } }
+      if (!f) continue;
+      if (f.y - f.r > H) { falling.splice(b, 1); continue; } drawBall(f, f.x, f.y, shade); }
+    // Grab hand over a snowball
+    if (!held) document.documentElement.style.cursor = hitBall(mx, my) ? "grab" : ""; else document.documentElement.style.cursor = "grabbing";
   };
-  function drawBall(x, y, r, spin, shade) {
+  function ball(x, r, R, vx) { const n = 9, lump = []; for (let i = 0; i < n; i++) lump.push(rnd(-0.05, 0.05)); return { x, r, R, vx, spin: 0, lump }; }
+  // Find the snowball under a point; picking one up takes it off its surface
+  function hitBall(x, y, take) {
+    for (const f of falling) if (Math.hypot(f.x - x, f.y - y) < f.r + 6) { if (take) f.held = true; return f; }
+    for (const k of KINDS) for (const el of document.querySelectorAll(k.sel)) { const s = state.get(el); if (!s) continue;
+      for (let i = 0; i < s.balls.length; i++) { const b = s.balls[i]; if (b.sx == null || Math.hypot(b.sx - x, b.sy - y) > b.r + 6) continue;
+        if (take) { s.balls.splice(i, 1); Object.assign(b, { x: b.sx, y: b.sy, vy: 0, held: true }); falling.push(b); }
+        return b; } }
+    return null;
+  }
+  function drawBall(o, x, y, shade) { const r = o.r, spin = o.spin;
     const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
     g.addColorStop(0, "#fff"); g.addColorStop(1, "#e2e2e2");
     ctx.fillStyle = g; ctx.shadowColor = shade; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+    ctx.beginPath(); const L = o.lump || [0], n = L.length;
+    for (let i = 0; i <= n; i++) { const a0 = (i / n) * 6.283 + spin, rr = r * (1 + L[i % n]), a1 = ((i + 0.5) / n) * 6.283 + spin, rm = r * (1 + (L[i % n] + L[(i + 1) % n]) / 2) * 1.02;
+      if (!i) ctx.moveTo(x + Math.cos(a0) * rr, y + Math.sin(a0) * rr);
+      else ctx.quadraticCurveTo(x + Math.cos(a1 - 6.283 / n) * rm, y + Math.sin(a1 - 6.283 / n) * rm, x + Math.cos(a0) * rr, y + Math.sin(a0) * rr); }
+    ctx.fill();
     // a faint fleck that turns with the ball, so rolling reads as rolling
     if (r > 3) { ctx.shadowColor = "rgba(0,0,0,0)"; ctx.fillStyle = "rgba(0,0,0,.07)";
       ctx.beginPath(); ctx.arc(x + Math.cos(spin) * r * 0.5, y + Math.sin(spin) * r * 0.5, r * 0.18, 0, 6.283); ctx.fill(); }
