@@ -874,14 +874,16 @@
     const w = Math.max(140, r.width * 0.66), h = w * 110 / 330, X = r.left + (r.width - w) / 2;
     const gx = X - r.left + w * 245 / 330, gy = r.top + ground(s, gx) + 1.5;   // snow top under the runners
     const Y = gy - h;
-    // Entrance: sweeps in high from the right, swings round the left of the page, curls back
-    // past the portrait and glides in slowly to touch down, like a sleigh in an animated film
+    // Entrance: sweeps in from the right, dives, swings back up and glides in slowly to touch
+    // down, like a sleigh in an animated film
     const D = 7200, k = L.mode === "in" ? Math.min(1, (t - L.t0) / D) : 1;
     let x = X, y = Y, rot = 0, sc = 1;
     const dtS = Math.min(0.05, (t - (L.lt || t)) / 1000); L.lt = t;
     if (k < 1) {
-      const pts = [[W + w, H * 0.12], [W * 0.62, H * 0.04], [W * 0.18, H * 0.1], [W * 0.06, H * 0.34], [W * 0.3, H * 0.5],
-        [X + w * 1.9, Y - h * 2.2], [X + w * 1.1, Y - h * 0.9], [X + w * 0.35, Y - h * 0.18], [X, Y]];
+      // Always travelling left, so the team never has to turn round: a dive on the right,
+      // a swing back up above the portrait, then a slow glide down onto it
+      const pts = [[W + w, H * 0.08], [W * 0.88, H * 0.3], [W * 0.76, H * 0.38], [Math.min(W * 0.64, X + w * 1.8), Y - h * 2.2],
+        [X + w * 0.9, Y - h * 1.3], [X + w * 0.35, Y - h * 0.25], [X, Y]];
       const n = pts.length - 1, P = (j) => pts[Math.max(0, Math.min(n, j))];
       const at = (g) => { const f = Math.min(n - 1e-6, g * n), i = Math.floor(f), u = f - i;
         const cr = (c) => { const p0 = P(i - 1)[c], p1 = P(i)[c], p2 = P(i + 1)[c], p3 = P(i + 2)[c];
@@ -894,21 +896,17 @@
       const g = (j - 1 + (goal - L.arc[j - 1]) / Math.max(1e-6, L.arc[j] - L.arc[j - 1])) / 240;
       [x, y] = at(Math.min(1, g)); y += Math.sin(k * 24) * 3 * (1 - k);
       const vx = x - (L.px ?? x), vy = y - (L.py ?? y); L.px = x; L.py = y;
-      // face the way it's travelling (the drawing faces left), turning through a squash like a 2D turn
-      const want = vx > 0.4 ? -1 : vx < -0.4 ? 1 : (L.face ?? 1);
-      L.face = (L.face ?? 1) + (want - (L.face ?? 1)) * Math.min(1, dtS * 5);
-      const tilt = Math.max(-18, Math.min(18, Math.atan2(vy, Math.abs(vx) + 0.001) * 57 * 0.6)) * (vx > 0 ? 1 : -1);
+      const tilt = -Math.max(-18, Math.min(18, Math.atan2(vy, Math.abs(vx) + 0.001) * 57 * 0.6)) * Math.min(1, (1 - k) * 6);
       L.rot = (L.rot ?? 0) + (tilt - (L.rot ?? 0)) * Math.min(1, dtS * 6); rot = L.rot;
       sc = 0.6 + 0.4 * Math.min(1, k * 1.3);
     } else {
-      L.px = L.py = undefined; L.face = 1; L.rot = 0; L.arc = null;
+      L.px = L.py = undefined; L.rot = 0; L.arc = null;
       if (L.mode === "in") { L.mode = "landed"; el.classList.remove("fly"); L.tl = t; puff(r.left + gx, gy, w); setTimeout(() => L.mode === "landed" && el.classList.add("talk"), 350); }
       const b = (t - L.tl) / 1000; y += -Math.abs(Math.sin(b * 7)) * 3 * Math.exp(-b * 4);
     }
-    const fx = L.face ?? 1, flip = Math.sign(fx) * Math.max(0.08, Math.abs(fx));
     L.x = x; L.y = y; L.w = w;
     el.style.opacity = 1; el.style.width = w + "px";
-    el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc * flip},${sc})`;
+    el.style.transform = `translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;
   }
   // A small burst of snow where the sleigh touches down
   function puff(cx, cy, w) { for (let i = 0; i < 26; i++) falling.push({ dust: true, x: cx + rnd(-w * 0.45, w * 0.25), y: cy - 2, r: rnd(0.8, 2.2),
